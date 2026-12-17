@@ -1,9 +1,11 @@
 import SwiftUI
 
 @main struct MyApp: App {
+    @State private var store = RoundStore()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView(store: store)
         }
     }
 }

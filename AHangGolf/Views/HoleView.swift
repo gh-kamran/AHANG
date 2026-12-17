@@ -1,0 +1,263 @@
+import GolfScoring
+import SwiftUI
+
+struct HoleView: View {
+    @Binding var round: Round
+    @Binding var path: [Screen]
+    private let fixing: Bool
+    /// The hole on screen when fixing; otherwise the round's current hole is used.
+    @State private var fixedHole: Int
+
+    init(round: Binding<Round>, path: Binding<[Screen]>, fixing hole: Int? = nil) {
+        _round = round
+        _path = path
+        fixing = hole != nil
+        _fixedHole = State(initialValue: hole ?? 0)
+    }
+
+    private var hole: Int { fixing ? fixedHole : round.currentHole }
+    private var isLastHole: Bool { hole == Round.holeCount - 1 }
+
+    var body: some View {
+        let points = round.game.rules.points(hole: hole, in: round)
+        ScrollView {
+            VStack(spacing: 14) {
+                HolePicker(round: round, selected: hole, select: show)
+                parRow
+                VStack(spacing: 0) {
+                    // Partners are listed together.
+                    let order = round.sides.flatMap(\.self)
+                    ForEach(order, id: \.self) { golfer in
+                        if golfer != order.first { Divider() }
+                        ScoreRow(
+                            name: round.name(golfer),
+                            points: points?[golfer],
+                            net: round.holes[hole].netScore(golfer),
+                            par: round.holes[hole].par,
+                            score: $round.holes[hole].scores[golfer],
+                            stroke: $round.holes[hole].strokes[golfer]
+                        )
+                    }
+                }
+                if round.game.rules.hasTeams {
+                    TeamPoints(round: round, hole: hole, proximity: $round.holes[hole].proximity)
+                }
+                multiplierControls
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        }
+        .safeAreaInset(edge: .bottom) { bottomBar }
+        .logoTitle("Hole \(hole + 1)")
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var parRow: some View {
+        Stepper(value: $round.holes[hole].par, in: HoleEntry.parRange) {
+            Text("Par \(round.holes[hole].par)").monospacedDigit()
+        }
+    }
+
+    private var multiplierControls: some View {
+        let entry = round.holes[hole]
+        let rules = round.game.rules
+        let reasons = rules.multiplierReasons(hole: hole, in: round)
+        return VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Button(entry.presses > 0 ? "Press (\(entry.presses))" : "Press") {
+                    round.holes[hole].addPress()
+                }
+                .buttonStyle(ToggleButtonStyle(isOn: entry.presses > 0))
+                .disabled(entry.presses == HoleEntry.maxPresses)
+
+                Button("Roll") { round.holes[hole].toggleRoll() }
+                    .buttonStyle(ToggleButtonStyle(isOn: entry.roll != .none))
+                    .accessibilityAddTraits(entry.roll != .none ? .isSelected : [])
+
+                Button("Re-roll") { round.holes[hole].toggleReroll() }
+                    .buttonStyle(ToggleButtonStyle(isOn: entry.roll == .rerolled))
+                    .accessibilityAddTraits(entry.roll == .rerolled ? .isSelected : [])
+                    .disabled(entry.roll == .none)
+            }
+            HStack {
+                Text("Multiplier \(rules.multiplier(hole: hole, in: round))x"
+                    + (reasons.isEmpty ? "" : ": " + reasons.joined(separator: ", ")))
+                    .monospacedDigit()
+                Spacer()
+                if entry.presses > 0 {
+                    Button("Undo press") { round.holes[hole].removePress() }
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 28)
+        }
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: 8) {
+            if !fixing, !isLastHole, round.incompleteHoles.isEmpty {
+                Button("Finish round") { path.append(.strokeCheck) }
+                    .font(.subheadline)
+            }
+            HStack(spacing: 8) {
+                Button("Standings") { path.append(.standings) }
+                    .buttonStyle(ToggleButtonStyle(isOn: false))
+                Button(fixing ? "Save" : isLastHole ? "Save and finish" : "Save and next", action: save)
+                    .buttonStyle(ToggleButtonStyle(isOn: true))
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(Color(.systemBackground))
+    }
+
+    private func show(_ hole: Int) {
+        if fixing { fixedHole = hole } else { round.currentHole = hole }
+    }
+
+    /// Entries are already stored as they are made, so this only moves on.
+    private func save() {
+        if fixing {
+            path.removeLast()
+        } else if isLastHole {
+            path.append(.strokeCheck)
+        } else {
+            round.currentHole += 1
+        }
+    }
+}
+
+private struct HolePicker: View {
+    let round: Round
+    let selected: Int
+    let select: (Int) -> Void
+
+    var body: some View {
+        HoleGrid { hole in
+            let isSelected = hole == selected
+            let isComplete = round.holes[hole].isComplete
+            Button { select(hole) } label: {
+                HoleChip(hole: hole, isOn: isSelected, isDimmed: !isComplete)
+            }
+            .accessibilityLabel("Hole \(hole + 1)\(isComplete ? ", scored" : "")")
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+    }
+}
+
+/// Proximity, with each team in its own column, and what each team won on the hole.
+private struct TeamPoints: View {
+    let round: Round
+    let hole: Int
+    @Binding var proximity: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Proximity").font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                ForEach(round.sides, id: \.self) { side in
+                    VStack(spacing: 6) {
+                        ForEach(side, id: \.self, content: golferButton)
+                    }
+                }
+            }
+            if let awards = TeamScotchGame().awards(hole: hole, in: round) {
+                ForEach(round.sides.indices, id: \.self) { side in
+                    Text("\(round.name(side: round.sides[side])): \(summary(awards[side]))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Tapping the chosen golfer again clears it.
+    private func golferButton(_ golfer: Int) -> some View {
+        let isOn = proximity == golfer
+        return Button(round.name(golfer)) { proximity = isOn ? nil : golfer }
+            .buttonStyle(ToggleButtonStyle(isOn: isOn))
+            .accessibilityLabel("Proximity for \(round.name(golfer))")
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func summary(_ awards: [TeamScotchGame.Award]) -> String {
+        if TeamScotchGame.isUmbrella(awards) { return "umbrella" }
+        return awards.isEmpty ? "nothing" : awards.map(\.rawValue).joined(separator: ", ")
+    }
+}
+
+private struct ScoreRow: View {
+    let name: String
+    let points: Int?
+    let net: Int?
+    let par: Int
+    @Binding var score: Int?
+    @Binding var stroke: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).lineLimit(1)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button("Stroke") { stroke.toggle() }
+                .buttonStyle(ToggleButtonStyle(isOn: stroke, fillsWidth: false))
+                .accessibilityLabel("Stroke for \(name)")
+                .accessibilityAddTraits(stroke ? .isSelected : [])
+
+            HStack(spacing: 0) {
+                stepButton("minus", "Lower score for \(name)", by: -1)
+                Menu {
+                    Picker("Score", selection: $score) {
+                        Text("No score").tag(Int?.none)
+                        ForEach(HoleEntry.scoreRange, id: \.self) { Text("\($0)").tag(Int?.some($0)) }
+                    }
+                } label: {
+                    Text(score.map(String.init) ?? "")
+                        .font(.title3.weight(.medium))
+                        .monospacedDigit()
+                        .frame(width: 36, height: 36)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 6))
+                        .contentShape(.rect)
+                }
+                .tint(.primary)
+                .accessibilityLabel("Score for \(name)")
+                .accessibilityValue(score.map(String.init) ?? "none")
+                stepButton("plus", "Raise score for \(name)", by: 1)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private var detail: String {
+        guard let net else { return "No score" }
+        let netText = stroke ? "Net \(net)" : nil
+        let pointsText = points.map { "\($0) pts" }
+        let parts = [netText, pointsText].compactMap { $0 }
+        return parts.isEmpty ? "Waiting for others" : parts.joined(separator: ", ")
+    }
+
+    /// The first tap on either button enters par.
+    private func stepButton(_ icon: String, _ label: String, by change: Int) -> some View {
+        Button {
+            let range = HoleEntry.scoreRange
+            score = score.map { min(max($0 + change, range.lowerBound), range.upperBound) } ?? par
+        } label: {
+            Image(systemName: icon)
+                .frame(width: 40, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .accessibilityLabel(label)
+    }
+}
