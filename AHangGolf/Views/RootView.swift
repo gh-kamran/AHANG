@@ -13,6 +13,7 @@ enum Screen: Hashable {
 struct RootView: View {
     let store: RoundStore
     @State private var path: [Screen] = []
+    @State private var showingLogo = true
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -29,6 +30,13 @@ struct RootView: View {
                             .roundSettings(round)
                     }
                 }
+        }
+        .overlay {
+            if showingLogo { OpeningLogo().transition(.opacity) }
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation { showingLogo = false }
         }
         .alert("Saved round", isPresented: hasProblem) {
             Button("OK") {}
@@ -50,5 +58,17 @@ struct RootView: View {
 
     private var hasProblem: Binding<Bool> {
         Binding { store.problem != nil } set: { if !$0 { store.problem = nil } }
+    }
+}
+
+/// Covers the first screen when the app starts.
+private struct OpeningLogo: View {
+    var body: some View {
+        Image(.logo)
+            .accessibilityLabel("A-HANG Golf Games")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemBackground))
+            .ignoresSafeArea()
+            .accessibilityAddTraits(.isModal)
     }
 }

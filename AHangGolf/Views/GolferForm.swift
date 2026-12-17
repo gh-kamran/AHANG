@@ -13,11 +13,7 @@ struct GolferForm<Header: View, Footer: View>: View {
         ScrollViewReader { scroller in
             Form {
                 header
-                // First, so the keyboard never covers it.
-                Section {
-                    PointValueField(cents: $round.centsPerPoint, focus: $focus)
-                        .id(GolferField.pointValue)
-                }
+                Section { PointValueRow(cents: $round.centsPerPoint) }
                 if round.game.rules.hasTeams {
                     TeamPicker(round: $round)
                 }
@@ -91,40 +87,23 @@ struct GolferForm<Header: View, Footer: View>: View {
 private enum GolferField: Hashable {
     case name(Int)
     case phone(Int)
-    case pointValue
 }
 
-private struct PointValueField: View {
+private struct PointValueRow: View {
     @Binding var cents: Int
-    let focus: FocusState<GolferField?>.Binding
-    @State private var text = ""
-
-    private var isFocused: Bool { focus.wrappedValue == .pointValue }
 
     var body: some View {
-        LabeledContent("Value per point ($)") {
-            TextField("0.25", text: $text)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .monospacedDigit()
-                .focused(focus, equals: .pointValue)
-                .accessibilityLabel("Value per point in dollars")
+        // Each button greys out when there is nowhere further to go.
+        Stepper(onIncrement: step(up: true), onDecrement: step(up: false)) {
+            LabeledContent("Value per point") {
+                Text(Money.plain(cents)).monospacedDigit().foregroundStyle(.primary)
+            }
         }
-        .onAppear(perform: showValue)
-        .onChange(of: text) {
-            if isFocused, let typed = Money.parseCents(text) { cents = typed }
-        }
-        .onChange(of: cents) {
-            // Changed somewhere else, such as settings.
-            if !isFocused { showValue() }
-        }
-        .onChange(of: isFocused) {
-            // Puts back the last usable amount if what was typed wasn't one.
-            if !isFocused { showValue() }
-        }
+        .accessibilityValue(Money.plain(cents))
     }
 
-    private func showValue() {
-        text = String(Money.plain(cents).dropFirst())
+    private func step(up: Bool) -> (() -> Void)? {
+        let next = Money.stepPointValue(cents, up: up)
+        return next == cents ? nil : { cents = next }
     }
 }

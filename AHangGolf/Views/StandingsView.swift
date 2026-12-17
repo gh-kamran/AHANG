@@ -14,6 +14,23 @@ struct StandingsView: View {
             }
             .frame(maxHeight: 40)
 
+            Divider().padding(.vertical, 6)
+
+            Group {
+                GrossRow(title: "Gross score", front: "Front 9", back: "Back 9", total: "Total")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                ForEach(round.golfers.indices, id: \.self) { golfer in
+                    GrossRow(
+                        title: round.name(golfer),
+                        front: text(round.gross(golfer, holes: 0..<9)),
+                        back: text(round.gross(golfer, holes: 9..<18)),
+                        total: text(round.gross(golfer))
+                    )
+                }
+            }
+            .frame(maxHeight: 40)
+
             // With two teams the totals already say it all.
             if board.sides.count > 2 {
                 Divider().padding(.vertical, 6)
@@ -44,6 +61,31 @@ struct StandingsView: View {
         .padding(.horizontal)
         .padding(.top, 8)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .logoTitle("Standings")
+        .screenFrame("Standings", background: Color(.systemBackground))
+    }
+
+    private func text(_ gross: Int?) -> String {
+        gross.map(String.init) ?? "-"
+    }
+}
+
+private struct GrossRow: View {
+    let title: String
+    let front: String
+    let back: String
+    let total: String
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(front).frame(minWidth: 56, alignment: .trailing)
+            Text(back).frame(minWidth: 56, alignment: .trailing)
+            Text(total).frame(minWidth: 56, alignment: .trailing)
+        }
+        .monospacedDigit()
+        .accessibilityElement(children: .combine)
     }
 }

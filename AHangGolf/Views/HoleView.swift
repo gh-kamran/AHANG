@@ -34,7 +34,8 @@ struct HoleView: View {
                             points: points?[golfer],
                             net: round.holes[hole].netScore(golfer),
                             par: round.holes[hole].par,
-                            score: $round.holes[hole].scores[golfer],
+                            maxScore: round.holes[hole].maxScore,
+                            score: score(golfer),
                             stroke: $round.holes[hole].strokes[golfer]
                         )
                     }
@@ -48,8 +49,13 @@ struct HoleView: View {
             .padding(.vertical, 8)
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
-        .logoTitle("Hole \(hole + 1)")
+        .screenFrame("Hole \(hole + 1)", background: Color(.systemBackground))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    /// Shows the score after the maximum for the par is applied.
+    private func score(_ golfer: Int) -> Binding<Int?> {
+        Binding { round.holes[hole].score(golfer) } set: { round.holes[hole].scores[golfer] = $0 }
     }
 
     private var parRow: some View {
@@ -194,6 +200,7 @@ private struct ScoreRow: View {
     let points: Int?
     let net: Int?
     let par: Int
+    let maxScore: Int
     @Binding var score: Int?
     @Binding var stroke: Bool
 
@@ -219,7 +226,7 @@ private struct ScoreRow: View {
                 Menu {
                     Picker("Score", selection: $score) {
                         Text("No score").tag(Int?.none)
-                        ForEach(HoleEntry.scoreRange, id: \.self) { Text("\($0)").tag(Int?.some($0)) }
+                        ForEach(1...maxScore, id: \.self) { Text("\($0)").tag(Int?.some($0)) }
                     }
                 } label: {
                     Text(score.map(String.init) ?? "")
@@ -249,8 +256,7 @@ private struct ScoreRow: View {
     /// The first tap on either button enters par.
     private func stepButton(_ icon: String, _ label: String, by change: Int) -> some View {
         Button {
-            let range = HoleEntry.scoreRange
-            score = score.map { min(max($0 + change, range.lowerBound), range.upperBound) } ?? par
+            score = score.map { min(max($0 + change, 1), maxScore) } ?? par
         } label: {
             Image(systemName: icon)
                 .frame(width: 40, height: 44)

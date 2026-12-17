@@ -37,7 +37,7 @@ public struct TeamScotchGame: GolfGame {
         guard entry.isComplete else { return nil }
         let nets = round.sides.map { $0.compactMap { entry.netScore($0) } }
         // Birdies are by the score as played; a stroke doesn't turn a par into one.
-        let birdies = round.sides.map { $0.contains { entry.scores[$0]! < entry.par } }
+        let birdies = round.sides.map { $0.contains { entry.score($0)! < entry.par } }
         let winners: [(Award, Int?)] = [
             (.proximity, round.sides.firstIndex { side in entry.proximity.map(side.contains) ?? false }),
             (.lowMan, Self.lower(nets.map { $0.min()! })),

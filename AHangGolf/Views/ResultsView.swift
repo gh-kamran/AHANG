@@ -39,7 +39,7 @@ struct ResultsView: View {
             }
         }
         .listSectionSpacing(.compact)
-        .logoTitle("Final results")
+        .screenFrame("Final results")
         .sheet(isPresented: $composing) {
             MessageComposer(
                 recipients: ResultsMessage.recipients(for: round),

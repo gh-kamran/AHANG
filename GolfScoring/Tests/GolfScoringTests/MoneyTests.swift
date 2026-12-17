@@ -87,10 +87,17 @@ import Testing
     }
 
     @Test(arguments: [
-        ("0.50", 50), (".5", 50), ("$1", 100), ("0,25", 25), ("2.", 200), ("1000", 100_000),
-        ("", nil), ("0", nil), (".", nil), ("1.234", nil), ("abc", nil), ("-1", nil), ("1000.01", nil),
-    ] as [(String, Int?)])
-    func parsing(text: String, cents: Int?) {
-        #expect(Money.parseCents(text) == cents)
+        (25, 50, 25), (50, 75, 25), (100, 125, 75),
+        // Amounts typed in earlier versions.
+        (30, 50, 25), (10, 25, 25),
+        (100_000, 100_000, 99_975),
+    ])
+    func pointValueSteps(cents: Int, up: Int, down: Int) {
+        #expect(Money.stepPointValue(cents, up: true) == up)
+        #expect(Money.stepPointValue(cents, up: false) == down)
+    }
+
+    @Test func pointValueStartsAtTwentyFiveCents() {
+        #expect(Round().centsPerPoint == 25)
     }
 }

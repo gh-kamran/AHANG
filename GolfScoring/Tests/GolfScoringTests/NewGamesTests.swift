@@ -151,8 +151,38 @@ import Testing
         #expect(round.points(1) == nil)
     }
 
-    @Test func highestScoreIsTen() {
-        #expect(HoleEntry.scoreRange == 1...10)
+}
+
+@Suite struct ScoreTests {
+    @Test(arguments: [(3, 6), (4, 8), (5, 10), (6, 10)])
+    func maximumDependsOnPar(par: Int, most: Int) {
+        var entry = HoleEntry(playerCount: 4, par: par)
+        entry.scores = [most, most + 1, 2, nil]
+        #expect(entry.maxScore == most)
+        #expect((0..<4).map { entry.score($0) } == [most, most, 2, nil])
+    }
+
+    @Test func changingParBackRestoresTheScore() {
+        var round = makeRound()
+        round.play(1, [8, 7, 5, 4])
+        round.holes[0].par = 3
+        #expect(round.points(1) == [1, 1, 4, 6])
+        round.holes[0].par = 4
+        #expect(round.points(1) == [0, 2, 4, 6])
+    }
+
+    @Test func grossIgnoresStrokesAndMissingHoles() {
+        var round = makeRound()
+        round.play(1, [4, 5, 6, nil])
+        round.play(9, [5, 5, 5, nil])
+        round.play(10, [3, nil, 4, nil])
+        round.holes[0].strokes[0] = true
+        #expect(round.gross(0, holes: 0..<9) == 9)
+        #expect(round.gross(0, holes: 9..<18) == 3)
+        #expect(round.gross(0) == 12)
+        #expect(round.gross(1, holes: 9..<18) == nil)
+        #expect(round.gross(1) == 10)
+        #expect(round.gross(3) == nil)
     }
 
     @Test func roundsSavedByTheFirstVersionStillOpen() throws {

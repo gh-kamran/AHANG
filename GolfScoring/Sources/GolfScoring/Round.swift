@@ -22,11 +22,10 @@ public struct HoleEntry: Codable, Equatable, Sendable {
     }
 
     public static let maxPresses = 3
-    public static let scoreRange = 1...10
     public static let parRange = 3...6
 
     public var par: Int
-    /// Scores as played, before any stroke is taken off.
+    /// Scores as typed. Read them with `score`, which applies the maximum for the par.
     public var scores: [Int?]
     public var strokes: [Bool]
     /// The golfer who won proximity, in games that use it.
@@ -46,7 +45,16 @@ public struct HoleEntry: Codable, Equatable, Sendable {
     public var isComplete: Bool { scores.allSatisfy { $0 != nil } }
 
     public func netScore(_ golfer: Int) -> Int? {
-        scores[golfer].map { strokes[golfer] ? $0 - 1 : $0 }
+        score(golfer).map { strokes[golfer] ? $0 - 1 : $0 }
+    }
+
+    /// The most that can be scored: 6 on a par 3, 8 on a par 4 and 10 on anything longer.
+    public var maxScore: Int { min(par * 2, 10) }
+
+    /// The score as played, before any stroke is taken off. Going over the maximum counts as
+    /// the maximum, without losing what was typed in case the par is changed back.
+    public func score(_ golfer: Int) -> Int? {
+        scores[golfer].map { min($0, maxScore) }
     }
 
     public mutating func addPress() {
@@ -204,6 +212,12 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
     /// "Al", or "Al & Bo" for a team.
     public func name(side: [Int]) -> String {
         side.map(name).joined(separator: " & ")
+    }
+
+    /// Strokes actually taken on these holes, or nil if the golfer has no scores there yet.
+    public func gross(_ golfer: Int, holes range: Range<Int> = 0..<holeCount) -> Int? {
+        let scores = holes[range].compactMap { $0.score(golfer) }
+        return scores.isEmpty ? nil : scores.reduce(0, +)
     }
 
     /// Indexes of holes that still need a score from someone.

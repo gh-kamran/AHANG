@@ -101,23 +101,37 @@ struct ResultHeader: View {
 }
 
 extension View {
-    /// The title bar used on every screen: the logo on the left, then the screen's name.
-    /// The first screen hides its name, since the logo already says it.
-    func logoTitle(_ title: String, showsTitle: Bool = true) -> some View {
+    /// What every screen shares: its name at the top and the credit at the bottom.
+    func screenFrame(
+        _ title: String, background: Color = Color(.systemGroupedBackground)
+    ) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Image(.logo).accessibilityLabel("A-HANG Golf Games")
-                }
-                .sharedBackgroundVisibility(.hidden)
-                ToolbarItem(placement: .principal) {
-                    Text(showsTitle ? title : "")
-                        .font(.headline)
-                        .lineLimit(1)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityHidden(!showsTitle)
+            .modifier(CreditModifier(background: background))
+    }
+}
+
+private struct CreditModifier: ViewModifier {
+    let background: Color
+    @State private var keyboardIsUp = false
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // Left out while typing, or it would ride up on top of the keyboard.
+                if !keyboardIsUp {
+                    Text("Developed by KH")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 2)
+                        .background(background)
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillShowNotification)) { _ in keyboardIsUp = true }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillHideNotification)) { _ in keyboardIsUp = false }
     }
 }

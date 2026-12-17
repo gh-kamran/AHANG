@@ -36,7 +36,7 @@ struct StrokeCheckView: View {
                 .padding(.vertical, 8)
                 .background(Color(.systemGroupedBackground))
         }
-        .logoTitle("Stroke check")
+        .screenFrame("Stroke check")
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 

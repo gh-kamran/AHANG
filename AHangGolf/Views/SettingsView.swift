@@ -8,7 +8,7 @@ private struct SettingsView: View {
     var body: some View {
         NavigationStack {
             GolferForm(round: $round) {} footer: {}
-            .logoTitle("Settings")
+            .screenFrame("Settings")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

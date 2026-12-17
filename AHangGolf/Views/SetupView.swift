@@ -42,7 +42,7 @@ struct SetupView: View {
         }
         // A new round gets a fresh form, scrolled to the top.
         .id(round.wrappedValue.id)
-        .logoTitle("A-HANG Golf Games", showsTitle: false)
+        .screenFrame("A-HANG Golf Games")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(store.round == nil ? "Start" : "Continue", action: play)
