@@ -204,8 +204,11 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
             }
     }
 
+    /// Safe for a golfer who just left: the team boxes are still closing on screen when the
+    /// game changes to one with fewer golfers.
     public func name(_ golfer: Int) -> String {
-        let name = golfers[golfer].name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typed = golfers.indices.contains(golfer) ? golfers[golfer].name : ""
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         return name.isEmpty ? "Golfer \(golfer + 1)" : name
     }
 

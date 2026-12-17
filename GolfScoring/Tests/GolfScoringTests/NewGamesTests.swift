@@ -108,6 +108,14 @@ import Testing
 }
 
 @Suite struct ChangingGameTests {
+    /// The team boxes still ask for all four names while they close.
+    @Test func teamNamesAreSafeAfterChangingToThreeGolfers() {
+        var round = makeRound(.teamSixPoint)
+        round.changeGame(to: .ninePoint)
+        #expect(round.teams.joined().map(round.name).count == 4)
+        #expect(round.name(3) == "Golfer 4")
+    }
+
     @Test func fourManGamesKeepEverything() {
         var round = makeRound()
         round.play(1, [4, 5, 5, 5])
