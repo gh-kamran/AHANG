@@ -14,7 +14,16 @@ public enum ResultsMessage {
         lines += ["", "Totals"]
         let each = round.game.rules.hasTeams ? " each" : ""
         lines += board.ranking.map {
-            "\(round.name(side: $0)): \(board.totals[$0[0]]) pts, \(Money.signed(board.netCents[$0[0]]))\(each)"
+            "\(round.name(side: $0)): \(board.totals[$0[0]]) pts, \(Money.signed(board.gameCents[$0[0]]))\(each)"
+        }
+
+        if let stableford = board.stableford {
+            lines += ["", "\(round.stableford.name), \(Money.plain(round.stablefordPotCents)) each"]
+            for side in StablefordTable.ranking(stableford) {
+                let golfer = stableford.sides[side][0]
+                lines.append("\(round.name(side: stableford.sides[side])): \(stableford.sidePoints[side]) pts, "
+                    + "\(Money.signed(stableford.cents[golfer]))\(stableford.sides[side].count > 1 ? " each" : "")")
+            }
         }
 
         lines += ["", "Payments"]
@@ -40,5 +49,14 @@ public enum ResultsMessage {
 
     private static func holes(_ range: Range<Int>, _ golfer: Int, _ board: Scoreboard) -> String {
         range.map { board.holePoints[$0].map { "\($0[golfer])" } ?? "-" }.joined(separator: " ")
+    }
+}
+
+public enum StablefordTable {
+    /// Sides from most points to fewest; ties keep setup order.
+    public static func ranking(_ result: StablefordResult) -> [Int] {
+        result.sides.indices.sorted {
+            (-result.sidePoints[$0], result.sides[$0][0]) < (-result.sidePoints[$1], result.sides[$1][0])
+        }
     }
 }

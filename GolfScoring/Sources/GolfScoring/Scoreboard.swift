@@ -17,7 +17,11 @@ public struct Scoreboard: Equatable, Sendable {
     public let holePoints: [[Int]?]
     public let totals: [Int]
     public let headToHead: [HeadToHead]
-    /// What each golfer wins (positive) or owes (negative) overall.
+    /// What each golfer wins (positive) or owes (negative) in the main game.
+    public let gameCents: [Int]
+    /// The second game, if one is played.
+    public let stableford: StablefordResult?
+    /// What each golfer wins (positive) or owes (negative) overall, both games together.
     public let netCents: [Int]
     public let payments: [Payment]
 
@@ -46,8 +50,11 @@ public struct Scoreboard: Equatable, Sendable {
         self.holePoints = holePoints
         self.totals = totals
         headToHead = pairs
-        netCents = net
-        payments = Settlement.payments(netCents: net)
+        gameCents = net
+        let stableford = StablefordResult(round)
+        self.stableford = stableford
+        netCents = stableford.map { side in zip(net, side.cents).map(+) } ?? net
+        payments = Settlement.payments(netCents: netCents)
     }
 
     public var holesCounted: Int { holePoints.count { $0 != nil } }

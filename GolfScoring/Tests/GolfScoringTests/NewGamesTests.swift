@@ -20,7 +20,7 @@ import Testing
         var round = makeRound(.ninePoint)
         round.play(1, [4, 5, 5])
         round.holes[0].strokes[1] = true
-        round.holes[0].toggleRoll()
+        round.holes[0].roll = true
         let board = Scoreboard(round)
         #expect(board.totals == [8, 8, 2])
         #expect(board.netCents == [300, 300, -600])
@@ -70,7 +70,7 @@ import Testing
         var round = makeRound(.teamSixPoint)
         round.play(1, [3, 4, 4, 4])
         round.holes[0].proximity = 0
-        round.holes[0].toggleRoll()
+        round.holes[0].roll = true
         #expect(round.points(1) == [24, 24, 0, 0])
     }
 

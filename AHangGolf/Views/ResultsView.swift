@@ -18,7 +18,17 @@ struct ResultsView: View {
                     Text("Only \(board.holesCounted) of \(Round.holeCount) holes are counted. The rest are missing a score.")
                 }
             }
-            Section("Who pays whom") {
+            if let stableford = board.stableford {
+                Section {
+                    StablefordTable(round: round, result: stableford)
+                } header: {
+                    ResultHeader(
+                        title: round.stableford.name,
+                        moneyTitle: stableford.sides.count == 2 ? "Money each" : "Money"
+                    ).textCase(nil)
+                }
+            }
+            Section {
                 if board.payments.isEmpty {
                     Text("All even")
                 }
@@ -29,6 +39,10 @@ struct ResultsView: View {
                     )
                     .monospacedDigit()
                 }
+            } header: {
+                Text("Who pays whom")
+            } footer: {
+                if board.stableford != nil { Text("Both games together.") }
             }
             Section {
                 if MFMessageComposeViewController.canSendText() {

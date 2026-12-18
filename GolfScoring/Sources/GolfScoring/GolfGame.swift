@@ -19,28 +19,26 @@ extension GolfGame {
         return basePoints(hole: hole, in: round)?.map { $0 * multiplier }
     }
 
-    /// Presses double from their hole to the end of that nine; rolls double one hole. All stack.
+    /// Presses and re-presses double from their hole to the end of that nine; rolls and
+    /// re-rolls double one hole. All stack.
     public func multiplier(hole: Int, in round: Round) -> Int {
-        let presses = pressHoles(upTo: hole).reduce(0) { $0 + round.holes[$1].presses }
-        let rolls = switch round.holes[hole].roll {
-        case .none: 0
-        case .rolled: 1
-        case .rerolled: 2
+        let presses = pressHoles(upTo: hole).reduce(0) {
+            $0 + (round.holes[$1].press ? 1 : 0) + (round.holes[$1].repress ? 1 : 0)
         }
+        let entry = round.holes[hole]
+        let rolls = (entry.roll ? 1 : 0) + (entry.reroll ? 1 : 0)
         return 1 << (presses + rolls)
     }
 
     /// Why the multiplier is what it is, such as "press on 3".
     public func multiplierReasons(hole: Int, in round: Round) -> [String] {
-        var reasons = pressHoles(upTo: hole).compactMap { index -> String? in
-            switch round.holes[index].presses {
-            case 0: nil
-            case 1: "press on \(index + 1)"
-            case let count: "\(count) presses on \(index + 1)"
-            }
+        var reasons: [String] = []
+        for index in pressHoles(upTo: hole) {
+            if round.holes[index].press { reasons.append("press on \(index + 1)") }
+            if round.holes[index].repress { reasons.append("re-press on \(index + 1)") }
         }
-        if round.holes[hole].roll != .none { reasons.append("roll") }
-        if round.holes[hole].roll == .rerolled { reasons.append("re-roll") }
+        if round.holes[hole].roll { reasons.append("roll") }
+        if round.holes[hole].reroll { reasons.append("re-roll") }
         return reasons
     }
 

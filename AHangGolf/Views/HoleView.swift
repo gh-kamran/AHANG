@@ -64,39 +64,24 @@ struct HoleView: View {
         }
     }
 
+    /// Four switches; each doubles the points while it is on.
     private var multiplierControls: some View {
-        let entry = round.holes[hole]
         let rules = round.game.rules
         let reasons = rules.multiplierReasons(hole: hole, in: round)
-        return VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Button(entry.presses > 0 ? "Press (\(entry.presses))" : "Press") {
-                    round.holes[hole].addPress()
-                }
-                .buttonStyle(ToggleButtonStyle(isOn: entry.presses > 0))
-                .disabled(entry.presses == HoleEntry.maxPresses)
-
-                Button("Roll") { round.holes[hole].toggleRoll() }
-                    .buttonStyle(ToggleButtonStyle(isOn: entry.roll != .none))
-                    .accessibilityAddTraits(entry.roll != .none ? .isSelected : [])
-
-                Button("Re-roll") { round.holes[hole].toggleReroll() }
-                    .buttonStyle(ToggleButtonStyle(isOn: entry.roll == .rerolled))
-                    .accessibilityAddTraits(entry.roll == .rerolled ? .isSelected : [])
-                    .disabled(entry.roll == .none)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                MultiplierSwitch(title: "Press", isOn: $round.holes[hole].press)
+                MultiplierSwitch(title: "Re-press", isOn: $round.holes[hole].repress)
+                MultiplierSwitch(title: "Roll", isOn: $round.holes[hole].roll)
+                MultiplierSwitch(title: "Re-roll", isOn: $round.holes[hole].reroll)
             }
-            HStack {
-                Text("Multiplier \(rules.multiplier(hole: hole, in: round))x"
-                    + (reasons.isEmpty ? "" : ": " + reasons.joined(separator: ", ")))
-                    .monospacedDigit()
-                Spacer()
-                if entry.presses > 0 {
-                    Button("Undo press") { round.holes[hole].removePress() }
-                }
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(minHeight: 28)
+            Text("Multiplier \(rules.multiplier(hole: hole, in: round))x"
+                + (reasons.isEmpty ? "" : ": " + reasons.joined(separator: ", ")))
+                .monospacedDigit()
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .frame(minHeight: 28, alignment: .topLeading)
         }
     }
 
@@ -131,6 +116,18 @@ struct HoleView: View {
         } else {
             round.currentHole += 1
         }
+    }
+}
+
+private struct MultiplierSwitch: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button(title) { isOn.toggle() }
+            .buttonStyle(ToggleButtonStyle(isOn: isOn))
+            .accessibilityValue(isOn ? "On" : "Off")
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

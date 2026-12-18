@@ -1,0 +1,145 @@
+import Foundation
+import Testing
+@testable import GolfScoring
+
+@Suite struct StablefordTests {
+    @Test(arguments: [(7, 0), (6, 0), (5, 1), (4, 2), (3, 3), (2, 4), (1, 5)])
+    func pointsOnAParFour(net: Int, points: Int) {
+        #expect(StablefordResult.points(net: net, par: 4) == points)
+    }
+
+    @Test func offUnlessChosen() {
+        #expect(StablefordResult(makeRound()) == nil)
+        #expect(Scoreboard(makeRound()).stableford == nil)
+    }
+
+    @Test func usesNetScoresAndSkipsMissingOnes() {
+        var round = makeRound()
+        round.stableford = .individual
+        round.play(1, [3, 4, 5, 6])
+        round.play(2, [4, 4, nil, 4])
+        round.holes[0].strokes[1] = true
+        round.holes[1].par = 5
+        let result = StablefordResult(round)!
+        #expect(result.points == [3 + 3, 3 + 3, 1, 0 + 3])
+        #expect(result.winners == [0, 1])
+    }
+
+    @Test func winnerTakesThePot() {
+        var round = makeRound()
+        round.stableford = .individual
+        round.stablefordPotCents = 500
+        round.play(1, [3, 4, 4, 5])
+        let board = Scoreboard(round)
+        #expect(board.stableford?.cents == [1500, -500, -500, -500])
+        #expect(board.gameCents == [600, 0, 0, -600])
+        #expect(board.netCents == [2100, -500, -500, -1100])
+        #expect(board.payments.reduce(0) { $0 + $1.cents } == 2100)
+    }
+
+    @Test func tiedWinnersSplitThePot() {
+        var round = makeRound()
+        round.stableford = .individual
+        round.stablefordPotCents = 500
+        round.play(1, [3, 3, 3, 5])
+        #expect(StablefordResult(round)?.cents == [167, 167, 166, -500])
+    }
+
+    @Test func allTiedMeansNobodyPays() {
+        var round = makeRound()
+        round.stableford = .individual
+        #expect(StablefordResult(round)?.cents == [0, 0, 0, 0])
+        round.play(1, [4, 4, 4, 4])
+        #expect(StablefordResult(round)?.cents == [0, 0, 0, 0])
+    }
+
+    @Test func teamsAddTheirPartnersPoints() {
+        var round = makeRound()
+        round.stableford = .team
+        round.swapTeams(1, 2)
+        round.play(1, [3, 4, 5, 4])
+        let result = StablefordResult(round)!
+        #expect(result.sides == [[0, 2], [1, 3]])
+        #expect(result.sidePoints == [3 + 1, 2 + 2])
+        #expect(result.cents == [0, 0, 0, 0])
+        round.play(2, [4, 4, 4, 5])
+        let after = StablefordResult(round)!
+        #expect(after.winners == [0])
+        #expect(after.cents == [500, -500, 500, -500])
+    }
+
+    @Test func teamGameWithThreeGolfersIsEveryoneForThemselves() {
+        var round = makeRound()
+        round.stableford = .team
+        round.changeGame(to: .ninePoint)
+        #expect(round.stablefordSides == [[0], [1], [2]])
+    }
+
+    @Test func worksWithTheTeamScotchGame() {
+        var round = makeRound(.teamSixPoint)
+        round.stableford = .individual
+        round.play(1, [3, 4, 4, 5])
+        let board = Scoreboard(round)
+        #expect(board.netCents.reduce(0, +) == 0)
+        #expect(board.stableford?.winners == [0])
+    }
+
+    @Test func savedAndReadBack() throws {
+        var round = makeRound()
+        round.stableford = .team
+        round.stablefordPotCents = 1000
+        let copy = try JSONDecoder().decode(Round.self, from: JSONEncoder().encode(round))
+        #expect(copy == round && copy.stableford == .team && copy.stablefordPotCents == 1000)
+    }
+
+    @Test func messageListsTheStablefordGame() {
+        var round = makeRound()
+        round.stableford = .individual
+        round.play(1, [3, 4, 4, 5])
+        let text = ResultsMessage.text(for: round)
+        #expect(text.contains("""
+
+        Individual Stableford, $5.00 each
+        Al: 3 pts, +$15.00
+        Bo: 2 pts, -$5.00
+        Cy: 2 pts, -$5.00
+        Di: 1 pts, -$5.00
+
+        Payments
+        """))
+    }
+}
+
+/// Marked strokes against strokes from setup, through the changes made during a round.
+@Suite struct StrokeCheckTests {
+    @Test func countsEveryMarkedHole() {
+        var round = makeRound()
+        round.golfers[1].strokes = 3
+        for hole in [0, 8, 17] { round.holes[hole].strokes[1] = true }
+        #expect(round.markedStrokeHoles(1) == [0, 8, 17])
+        #expect(round.strokesMatch(1))
+        #expect((0..<4).allSatisfy { $0 == 1 || round.markedStrokeHoles($0).isEmpty })
+    }
+
+    @Test func survivesTeamSwapsAndSaving() throws {
+        var round = makeRound(.teamSixPoint)
+        round.golfers[3].strokes = 2
+        round.holes[4].strokes[3] = true
+        round.holes[12].strokes[3] = true
+        round.swapTeams(0, 3)
+        let copy = try JSONDecoder().decode(Round.self, from: JSONEncoder().encode(round))
+        #expect(copy.strokesMatch(3) && copy.markedStrokeHoles(3) == [4, 12])
+        #expect((0..<3).allSatisfy(copy.strokesMatch))
+    }
+
+    @Test func golferWhoSatOutComesBackWithTheirStrokes() {
+        var round = makeRound()
+        round.golfers[3].strokes = 1
+        round.holes[6].strokes[3] = true
+        round.changeGame(to: .ninePoint)
+        #expect((0..<3).allSatisfy(round.strokesMatch))
+        round.changeGame(to: .teamSixPoint)
+        #expect(round.golfers[3].strokes == 1 && round.markedStrokeHoles(3) == [6])
+        #expect((0..<4).allSatisfy(round.strokesMatch))
+    }
+}

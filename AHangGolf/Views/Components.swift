@@ -63,7 +63,7 @@ struct TotalsTable: View {
             ResultRow(
                 title: round.name(side: side),
                 points: "\(board.totals[side[0]])",
-                money: Money.signed(board.netCents[side[0]])
+                money: Money.signed(board.gameCents[side[0]])
             )
         }
     }
@@ -85,6 +85,22 @@ struct ResultRow: View {
         }
         .monospacedDigit()
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Each golfer's or team's Stableford points and money, best first.
+struct StablefordTable: View {
+    let round: Round
+    let result: StablefordResult
+
+    var body: some View {
+        ForEach(GolfScoring.StablefordTable.ranking(result), id: \.self) { side in
+            ResultRow(
+                title: round.name(side: result.sides[side]),
+                points: "\(result.sidePoints[side])",
+                money: Money.signed(result.cents[result.sides[side][0]])
+            )
+        }
     }
 }
 

@@ -16,12 +16,7 @@ public struct Golfer: Codable, Equatable, Identifiable, Sendable {
 }
 
 /// What was entered on one hole. Arrays are in golfer order.
-public struct HoleEntry: Codable, Equatable, Sendable {
-    public enum Roll: String, Codable, Sendable {
-        case none, rolled, rerolled
-    }
-
-    public static let maxPresses = 3
+public struct HoleEntry: Equatable, Sendable {
     public static let parRange = 3...6
 
     public var par: Int
@@ -30,16 +25,17 @@ public struct HoleEntry: Codable, Equatable, Sendable {
     public var strokes: [Bool]
     /// The golfer who won proximity, in games that use it.
     public var proximity: Int?
-    /// Presses called on this hole.
-    public private(set) var presses: Int
-    public private(set) var roll: Roll
+    /// Each one doubles the points when on. Presses last to the end of the nine;
+    /// rolls count for this hole only.
+    public var press = false
+    public var repress = false
+    public var roll = false
+    public var reroll = false
 
     public init(playerCount: Int, par: Int = 4) {
         self.par = par
         scores = Array(repeating: nil, count: playerCount)
         strokes = Array(repeating: false, count: playerCount)
-        presses = 0
-        roll = .none
     }
 
     public var isComplete: Bool { scores.allSatisfy { $0 != nil } }
@@ -56,26 +52,63 @@ public struct HoleEntry: Codable, Equatable, Sendable {
     public func score(_ golfer: Int) -> Int? {
         scores[golfer].map { min($0, maxScore) }
     }
+}
 
-    public mutating func addPress() {
-        presses = min(presses + 1, Self.maxPresses)
+extension HoleEntry: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case par, scores, strokes, proximity, press, repress, roll, reroll
+        /// How earlier versions saved presses: a count.
+        case presses
     }
 
-    public mutating func removePress() {
-        presses = max(presses - 1, 0)
+    /// How earlier versions saved rolls.
+    private enum SavedRoll: String, Decodable {
+        case none, rolled, rerolled
     }
 
-    /// Turning a roll off also removes its re-roll.
-    public mutating func toggleRoll() {
-        roll = roll == .none ? .rolled : .none
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        par = try c.decode(Int.self, forKey: .par)
+        scores = try c.decode([Int?].self, forKey: .scores)
+        strokes = try c.decode([Bool].self, forKey: .strokes)
+        proximity = try c.decodeIfPresent(Int.self, forKey: .proximity)
+        if let rolled = try? c.decode(SavedRoll.self, forKey: .roll) {
+            let presses = try c.decodeIfPresent(Int.self, forKey: .presses) ?? 0
+            press = presses >= 1
+            repress = presses >= 2
+            roll = rolled != .none
+            reroll = rolled == .rerolled
+        } else {
+            press = try c.decodeIfPresent(Bool.self, forKey: .press) ?? false
+            repress = try c.decodeIfPresent(Bool.self, forKey: .repress) ?? false
+            roll = try c.decodeIfPresent(Bool.self, forKey: .roll) ?? false
+            reroll = try c.decodeIfPresent(Bool.self, forKey: .reroll) ?? false
+        }
     }
 
-    /// Does nothing unless the hole has been rolled.
-    public mutating func toggleReroll() {
-        switch roll {
-        case .none: break
-        case .rolled: roll = .rerolled
-        case .rerolled: roll = .rolled
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(par, forKey: .par)
+        try c.encode(scores, forKey: .scores)
+        try c.encode(strokes, forKey: .strokes)
+        try c.encodeIfPresent(proximity, forKey: .proximity)
+        try c.encode(press, forKey: .press)
+        try c.encode(repress, forKey: .repress)
+        try c.encode(roll, forKey: .roll)
+        try c.encode(reroll, forKey: .reroll)
+    }
+}
+
+/// The second game, played alongside the first.
+public enum StablefordMode: String, Codable, CaseIterable, Sendable {
+    // Saved rounds use these names, so don't rename them.
+    case off, individual, team
+
+    public var name: String {
+        switch self {
+        case .off: "None"
+        case .individual: "Individual Stableford"
+        case .team: "Team Stableford"
         }
     }
 }
@@ -93,6 +126,7 @@ private struct SittingOut: Codable, Equatable, Sendable {
 public struct Round: Codable, Equatable, Identifiable, Sendable {
     public static let holeCount = 18
     public static let defaultCentsPerPoint = 25
+    public static let defaultStablefordPotCents = 500
 
     public var id: UUID
     public var date: Date
@@ -108,6 +142,30 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
     private var savedTeams: [[Int]]?
     /// How one earlier version saved the teams: who played with the first golfer. Only read.
     private var savedPartner: Int?
+    /// Optional so rounds saved by earlier versions still open. Read them below.
+    private var savedStableford: StablefordMode?
+    private var savedStablefordPot: Int?
+
+    public var stableford: StablefordMode {
+        get { savedStableford ?? .off }
+        set { savedStableford = newValue }
+    }
+
+    /// What each golfer puts in the Stableford pot.
+    public var stablefordPotCents: Int {
+        get { savedStablefordPot ?? Self.defaultStablefordPotCents }
+        set { savedStablefordPot = newValue }
+    }
+
+    /// Who plays as one in the Stableford game, or nil when it isn't played.
+    /// Teams need four golfers, so with three it is every golfer for themselves.
+    public var stablefordSides: [[Int]]? {
+        switch stableford {
+        case .off: nil
+        case .team where golfers.count == 4: teams
+        case .individual, .team: golfers.indices.map { [$0] }
+        }
+    }
 
     public init(
         game: GameKind = .scotch,
