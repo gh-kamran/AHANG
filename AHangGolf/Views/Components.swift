@@ -128,6 +128,9 @@ extension View {
 }
 
 private struct CreditModifier: ViewModifier {
+    /// "2.0", from the version Xcode puts in the app.
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+
     let background: Color
     @State private var keyboardIsUp = false
 
@@ -136,7 +139,10 @@ private struct CreditModifier: ViewModifier {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // Left out while typing, or it would ride up on top of the keyboard.
                 if !keyboardIsUp {
-                    Text("Developed by KH")
+                    VStack(spacing: 0) {
+                        Text("AGG v\(Self.version)")
+                        Text("Developed by KH")
+                    }
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .dynamicTypeSize(...DynamicTypeSize.xLarge)

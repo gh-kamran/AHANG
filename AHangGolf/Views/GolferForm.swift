@@ -130,12 +130,20 @@ private struct StablefordSection: View {
             }
             .pickerStyle(.menu)
             if round.stableford != .off {
-                Stepper(onIncrement: step(up: true), onDecrement: step(up: false)) {
-                    LabeledContent("Pot, each golfer") {
-                        Text(Money.plain(round.stablefordPotCents)).monospacedDigit().foregroundStyle(.primary)
+                if !isTeams {
+                    Picker("Payout", selection: $round.stablefordPayout) {
+                        ForEach(StablefordPayout.allCases, id: \.self) { Text($0.name).tag($0) }
                     }
+                    .pickerStyle(.menu)
                 }
-                .accessibilityValue(Money.plain(round.stablefordPotCents))
+                if round.stablefordPayout == .places {
+                    AmountStepper(title: "\(lastPlace) pays 1st", cents: $round.firstPlaceCents)
+                    if round.golfers.count == 4 {
+                        AmountStepper(title: "3rd pays 2nd", cents: $round.secondPlaceCents)
+                    }
+                } else {
+                    AmountStepper(title: "Pot, each golfer", cents: $round.stablefordPotCents)
+                }
             }
         } footer: {
             if round.stableford != .off { Text(rules) }
@@ -155,17 +163,40 @@ private struct StablefordSection: View {
         }
     }
 
+    private var isTeams: Bool { round.stablefordSides?.count == 2 }
+
+    private var lastPlace: String { round.golfers.count == 4 ? "4th" : "3rd" }
+
     private var rules: String {
         let total = Money.plain(round.stablefordPotCents * round.golfers.count)
-        let who = round.stablefordSides?.count == 2
-            ? "Partners' points are added together, and the winning team splits the \(total) pot."
-            : "Most points wins the \(total) pot; a tie for the lead splits it."
+        let who = if isTeams {
+            "Partners' points are added together, and the winning team splits the \(total) pot."
+        } else if round.stablefordPayout == .places {
+            "Golfers tied on points share what their places pay."
+        } else {
+            "Most points wins the \(total) pot; a tie for the lead splits it."
+        }
         return "Points by net score: double bogey or worse 0, bogey 1, par 2, birdie 3, eagle 4. \(who) "
             + "If everyone ties, no one pays."
     }
+}
+
+/// A dollar amount that goes up and down by $5.
+private struct AmountStepper: View {
+    let title: String
+    @Binding var cents: Int
+
+    var body: some View {
+        Stepper(onIncrement: step(up: true), onDecrement: step(up: false)) {
+            LabeledContent(title) {
+                Text(Money.plain(cents)).monospacedDigit().foregroundStyle(.primary)
+            }
+        }
+        .accessibilityValue(Money.plain(cents))
+    }
 
     private func step(up: Bool) -> (() -> Void)? {
-        let next = Money.stepPot(round.stablefordPotCents, up: up)
-        return next == round.stablefordPotCents ? nil : { round.stablefordPotCents = next }
+        let next = Money.stepPot(cents, up: up)
+        return next == cents ? nil : { cents = next }
     }
 }

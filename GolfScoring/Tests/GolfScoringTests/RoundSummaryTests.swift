@@ -6,6 +6,7 @@ import Testing
     @Test func keepsWhatFinalResultsShows() {
         var round = makeRound()
         round.stableford = .individual
+        round.stablefordPayout = .pot
         round.play(1, [3, 4, 4, 5])
         let summary = RoundSummary(round)
         #expect(summary.game == "4-man 12 point scotch" && summary.centsPerPoint == 50)

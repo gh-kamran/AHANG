@@ -1,5 +1,5 @@
 /// The Stableford game: points for each hole by net score against par, most points wins.
-/// The winners share the pot; if every side ties, everyone keeps their money.
+/// Paid by place or as a pot the winners share; if every side ties, everyone keeps their money.
 public struct StablefordResult: Equatable, Sendable {
     /// Who plays as one, as in `Round.stablefordSides`.
     public let sides: [[Int]]
@@ -30,11 +30,13 @@ public struct StablefordResult: Equatable, Sendable {
         let leaders = sides.indices.filter { sidePoints[$0] == best }
         let winners = leaders.count == sides.count ? [] : leaders
 
-        // Everyone puts in, and the winning golfers split the pot. Odd cents go to the first.
-        let pot = round.stablefordPotCents
         var cents = Array(repeating: 0, count: points.count)
         let winningGolfers = winners.flatMap { sides[$0] }.sorted()
-        if !winningGolfers.isEmpty {
+        if round.stablefordPayout == .places {
+            if !winners.isEmpty { cents = Self.byPlace(sides: sides, sidePoints: sidePoints, places: round.placeCents) }
+        } else if !winningGolfers.isEmpty {
+            // Everyone puts in, and the winning golfers split the pot. Odd cents go to the first.
+            let pot = round.stablefordPotCents
             let total = pot * points.count
             let share = total / winningGolfers.count
             let extra = total % winningGolfers.count
@@ -49,5 +51,28 @@ public struct StablefordResult: Equatable, Sendable {
         self.sidePoints = sidePoints
         self.winners = winners
         self.cents = cents
+    }
+
+    /// Each side gets its place's amount. Sides tied on points share the amounts of the places
+    /// they cover, so a tie for 1st and 2nd splits both. Odd cents go to the first of them.
+    private static func byPlace(sides: [[Int]], sidePoints: [Int], places: [Int]) -> [Int] {
+        var cents = Array(repeating: 0, count: sides.flatMap(\.self).count)
+        let order = sides.indices.sorted { sidePoints[$0] > sidePoints[$1] || (sidePoints[$0] == sidePoints[$1] && $0 < $1) }
+        var start = 0
+        while start < order.count {
+            var end = start
+            while end + 1 < order.count, sidePoints[order[end + 1]] == sidePoints[order[start]] { end += 1 }
+            let total = places[start...end].reduce(0, +)
+            let tied = order[start...end].sorted()
+            let share = total / tied.count
+            var extra = total - share * tied.count
+            for side in tied {
+                let odd = extra > 0 ? 1 : extra < 0 ? -1 : 0
+                extra -= odd
+                for golfer in sides[side] { cents[golfer] = share + odd }
+            }
+            start = end + 1
+        }
+        return cents
     }
 }

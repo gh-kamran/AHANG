@@ -16,6 +16,7 @@ import Testing
     @Test func usesNetScoresAndSkipsMissingOnes() {
         var round = makeRound()
         round.stableford = .individual
+        round.stablefordPayout = .pot
         round.play(1, [3, 4, 5, 6])
         round.play(2, [4, 4, nil, 4])
         round.holes[0].strokes[1] = true
@@ -28,6 +29,7 @@ import Testing
     @Test func winnerTakesThePot() {
         var round = makeRound()
         round.stableford = .individual
+        round.stablefordPayout = .pot
         round.stablefordPotCents = 500
         round.play(1, [3, 4, 4, 5])
         let board = Scoreboard(round)
@@ -40,6 +42,7 @@ import Testing
     @Test func tiedWinnersSplitThePot() {
         var round = makeRound()
         round.stableford = .individual
+        round.stablefordPayout = .pot
         round.stablefordPotCents = 500
         round.play(1, [3, 3, 3, 5])
         #expect(StablefordResult(round)?.cents == [167, 167, 166, -500])
@@ -48,6 +51,7 @@ import Testing
     @Test func allTiedMeansNobodyPays() {
         var round = makeRound()
         round.stableford = .individual
+        round.stablefordPayout = .pot
         #expect(StablefordResult(round)?.cents == [0, 0, 0, 0])
         round.play(1, [4, 4, 4, 4])
         #expect(StablefordResult(round)?.cents == [0, 0, 0, 0])
@@ -78,6 +82,7 @@ import Testing
     @Test func worksWithTheTeamScotchGame() {
         var round = makeRound(.teamSixPoint)
         round.stableford = .individual
+        round.stablefordPayout = .pot
         round.play(1, [3, 4, 4, 5])
         let board = Scoreboard(round)
         #expect(board.netCents.reduce(0, +) == 0)
@@ -95,6 +100,7 @@ import Testing
     @Test func messageListsTheStablefordGame() {
         var round = makeRound()
         round.stableford = .individual
+        round.stablefordPayout = .pot
         round.play(1, [3, 4, 4, 5])
         let text = ResultsMessage.text(for: round)
         #expect(text.contains("""
@@ -152,5 +158,64 @@ import Testing
         round.changeGame(to: .teamSixPoint)
         #expect(round.golfers[3].strokes == 1 && round.markedStrokeHoles(3) == [6])
         #expect((0..<4).allSatisfy(round.strokesMatch))
+    }
+}
+
+@Suite struct StablefordPlaceTests {
+    private func individual(_ scores: [Int?], game: GameKind = .scotch) -> Round {
+        var round = makeRound(game)
+        round.stableford = .individual
+        round.play(1, scores)
+        return round
+    }
+
+    private func cents(_ round: Round) -> [Int]? { StablefordResult(round)?.cents }
+
+    @Test func individualPaysByPlaceUnlessChanged() {
+        let round = individual([3, 4, 5, 6])
+        #expect(round.stablefordPayout == .places)
+        #expect(cents(round) == [2000, 1000, -1000, -2000])
+        #expect(round.stablefordTerms == "4th pays 1st $20.00, 3rd pays 2nd $10.00")
+    }
+
+    @Test func amountsCanBeChanged() {
+        var round = individual([6, 5, 4, 3])
+        round.firstPlaceCents = 3000
+        round.secondPlaceCents = 500
+        #expect(cents(round) == [-3000, -500, 500, 3000])
+    }
+
+    @Test func tiedGolfersSharePlaces() {
+        #expect(cents(individual([3, 3, 5, 6])) == [1500, 1500, -1000, -2000])
+        #expect(cents(individual([3, 4, 4, 6])) == [2000, 0, 0, -2000])
+        #expect(cents(individual([3, 4, 5, 5])) == [2000, 1000, -1500, -1500])
+        #expect(cents(individual([4, 4, 4, 4])) == [0, 0, 0, 0])
+    }
+
+    @Test func oddCentsStillAddUp() {
+        let split = cents(individual([3, 4, 4, 4]))
+        #expect(split == [2000, -667, -667, -666])
+        #expect(split?.reduce(0, +) == 0)
+    }
+
+    @Test func threeGolfersLastPaysFirst() {
+        let round = individual([3, 4, 5], game: .ninePoint)
+        #expect(cents(round) == [2000, 0, -2000])
+        #expect(round.stablefordTerms == "3rd pays 1st $20.00")
+    }
+
+    @Test func teamStablefordAlwaysSplitsThePot() {
+        var round = makeRound()
+        round.stableford = .team
+        round.stablefordPayout = .places
+        #expect(round.stablefordPayout == .pot)
+        #expect(round.stablefordTerms == "$5.00 each")
+    }
+
+    @Test func showsInTheText() {
+        var round = individual([3, 4, 5, 6])
+        #expect(ResultsMessage.text(for: round).contains("Individual Stableford, 4th pays 1st $20.00, 3rd pays 2nd $10.00"))
+        round.stablefordPayout = .pot
+        #expect(RoundSummary(round).message.contains("Individual Stableford, $5.00 each"))
     }
 }

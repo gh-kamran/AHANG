@@ -128,6 +128,22 @@ public enum StablefordMode: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// How Individual Stableford pays out.
+public enum StablefordPayout: String, Codable, CaseIterable, Sendable {
+    // Saved rounds use these names, so don't rename them.
+    /// Last place pays first, and with four golfers third pays second.
+    case places
+    /// Everyone puts in the pot, and the most points takes it.
+    case pot
+
+    public var name: String {
+        switch self {
+        case .places: "By place"
+        case .pot: "Winner takes pot"
+        }
+    }
+}
+
 /// A golfer's entries while the game has no place for them. Arrays are in hole order.
 private struct SittingOut: Codable, Equatable, Sendable {
     let golfer: Golfer
@@ -142,6 +158,8 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
     public static let holeCount = 18
     public static let defaultCentsPerPoint = 25
     public static let defaultStablefordPotCents = 500
+    public static let defaultFirstPlaceCents = 2000
+    public static let defaultSecondPlaceCents = 1000
 
     public var id: UUID
     public var date: Date
@@ -160,6 +178,9 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
     /// Optional so rounds saved by earlier versions still open. Read them below.
     private var savedStableford: StablefordMode?
     private var savedStablefordPot: Int?
+    private var savedStablefordPayout: StablefordPayout?
+    private var savedFirstPlace: Int?
+    private var savedSecondPlace: Int?
 
     public var stableford: StablefordMode {
         get { savedStableford ?? .off }
@@ -170,6 +191,61 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
     public var stablefordPotCents: Int {
         get { savedStablefordPot ?? Self.defaultStablefordPotCents }
         set { savedStablefordPot = newValue }
+    }
+
+    /// Team Stableford always splits the pot; only Individual can pay by place.
+    public var stablefordPayout: StablefordPayout {
+        get { stablefordSides?.count == 2 ? .pot : savedStablefordPayout ?? .places }
+        set { savedStablefordPayout = newValue }
+    }
+
+    /// By place: what last place pays first.
+    public var firstPlaceCents: Int {
+        get { savedFirstPlace ?? Self.defaultFirstPlaceCents }
+        set { savedFirstPlace = newValue }
+    }
+
+    /// By place, with four golfers: what third pays second.
+    public var secondPlaceCents: Int {
+        get { savedSecondPlace ?? Self.defaultSecondPlaceCents }
+        set { savedSecondPlace = newValue }
+    }
+
+    /// What each place wins or loses, best first, adding up to zero.
+    /// Four golfers: 1st +first, 2nd +second, 3rd -second, 4th -first. Fewer: last pays first.
+    public var placeCents: [Int] {
+        let count = stablefordSides?.count ?? golfers.count
+        guard count >= 2 else { return Array(repeating: 0, count: count) }
+        var cents = Array(repeating: 0, count: count)
+        cents[0] = firstPlaceCents
+        cents[count - 1] = -firstPlaceCents
+        if count == 4 {
+            cents[1] = secondPlaceCents
+            cents[2] = -secondPlaceCents
+        }
+        return cents
+    }
+
+    /// The stakes in a few words, as results and texts show them.
+    public var stablefordTerms: String {
+        switch stablefordPayout {
+        case .pot:
+            return "\(Money.plain(stablefordPotCents)) each"
+        case .places:
+            let count = stablefordSides?.count ?? golfers.count
+            var terms = ["\(Self.ordinal(count)) pays 1st \(Money.plain(firstPlaceCents))"]
+            if count == 4 { terms.append("3rd pays 2nd \(Money.plain(secondPlaceCents))") }
+            return terms.joined(separator: ", ")
+        }
+    }
+
+    private static func ordinal(_ place: Int) -> String {
+        switch place {
+        case 1: "1st"
+        case 2: "2nd"
+        case 3: "3rd"
+        default: "\(place)th"
+        }
     }
 
     /// Who plays as one in the Stableford game, or nil when it isn't played.

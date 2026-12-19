@@ -27,6 +27,9 @@ public struct RoundSummary: Codable, Equatable, Identifiable, Sendable {
     /// The Stableford game's name, or nil when it wasn't played.
     public let secondGame: String?
     public let potCents: Int?
+    /// How the second game paid, such as "4th pays 1st $20.00, 3rd pays 2nd $10.00".
+    /// Missing from rounds saved before payouts by place, which always split a pot.
+    public let secondGameTerms: String?
     public let secondGameMoneyIsEach: Bool
     /// Best first; empty without a second game.
     public let secondGameTotals: [Line]
@@ -47,6 +50,7 @@ public struct RoundSummary: Codable, Equatable, Identifiable, Sendable {
         if let stableford = board.stableford {
             secondGame = round.stableford.name
             potCents = round.stablefordPotCents
+            secondGameTerms = round.stablefordTerms
             secondGameMoneyIsEach = stableford.sides.count == 2
             secondGameTotals = StablefordTable.ranking(stableford).map { side in
                 let golfers = stableford.sides[side]
@@ -59,6 +63,7 @@ public struct RoundSummary: Codable, Equatable, Identifiable, Sendable {
         } else {
             secondGame = nil
             potCents = nil
+            secondGameTerms = nil
             secondGameMoneyIsEach = false
             secondGameTotals = []
         }
@@ -79,7 +84,7 @@ public struct RoundSummary: Codable, Equatable, Identifiable, Sendable {
         lines += ["", "Totals"] + totals.map { "\($0.name): \($0.points) pts, \(Money.signed($0.cents))\(each)" }
         if let secondGame, let potCents {
             let each = secondGameMoneyIsEach ? " each" : ""
-            lines += ["", "\(secondGame), \(Money.plain(potCents)) each"]
+            lines += ["", "\(secondGame), \(secondGameTerms ?? "\(Money.plain(potCents)) each")"]
             lines += secondGameTotals.map { "\($0.name): \($0.points) pts, \(Money.signed($0.cents))\(each)" }
         }
         lines += ["", "Payments"]

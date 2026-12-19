@@ -18,7 +18,7 @@ public enum ResultsMessage {
         }
 
         if let stableford = board.stableford {
-            lines += ["", "\(round.stableford.name), \(Money.plain(round.stablefordPotCents)) each"]
+            lines += ["", "\(round.stableford.name), \(round.stablefordTerms)"]
             for side in StablefordTable.ranking(stableford) {
                 let golfer = stableford.sides[side][0]
                 lines.append("\(round.name(side: stableford.sides[side])): \(stableford.sidePoints[side]) pts, "
