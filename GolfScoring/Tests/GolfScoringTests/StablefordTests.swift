@@ -20,7 +20,7 @@ import Testing
         round.play(1, [3, 4, 5, 6])
         round.play(2, [4, 4, nil, 4])
         round.holes[0].strokes[1] = true
-        round.holes[1].par = 5
+        round.holes[1].choosePar(5)
         let result = StablefordResult(round)!
         #expect(result.points == [3 + 3, 3 + 3, 1, 0 + 3])
         #expect(result.winners == [0, 1])
@@ -119,7 +119,7 @@ import Testing
 @Suite struct DefaultScoreTests {
     @Test func savingAHoleGivesParToGolfersLeftAlone() {
         var round = makeRound()
-        round.holes[2].par = 3
+        round.holes[2].choosePar(3)
         round.holes[2].scores = [nil, 5, nil, 2]
         round.holes[2].fillMissingWithPar()
         #expect(round.holes[2].scores == [3, 5, 3, 2])
@@ -217,5 +217,41 @@ import Testing
         #expect(ResultsMessage.text(for: round).contains("Individual Stableford, 4th pays 1st $20.00, 3rd pays 2nd $10.00"))
         round.stablefordPayout = .pot
         #expect(RoundSummary(round).message.contains("Individual Stableford, $5.00 each"))
+    }
+}
+
+@Suite struct ChooseParTests {
+    @Test func parMustBeChosenBeforeParIsFilledIn() {
+        var entry = HoleEntry(playerCount: 4)
+        #expect(!entry.parChosen && entry.par == 4)
+        entry.fillMissingWithPar()
+        #expect(entry.scores == [nil, nil, nil, nil])
+        entry.choosePar(5)
+        entry.scores[1] = 7
+        entry.fillMissingWithPar()
+        #expect(entry.parChosen && entry.scores == [5, 7, 5, 5])
+    }
+
+    @Test func chosenParIsSaved() throws {
+        var entry = HoleEntry(playerCount: 4)
+        entry.choosePar(3)
+        let copy = try JSONDecoder().decode(HoleEntry.self, from: JSONEncoder().encode(entry))
+        #expect(copy.parChosen && copy.par == 3)
+    }
+
+    @Test func olderHolesWithScoresKeepTheirPar() throws {
+        let scored = #"{"par":5,"scores":[5,null,null,null],"strokes":[false,false,false,false]}"#
+        let blank = #"{"par":4,"scores":[null,null,null,null],"strokes":[false,false,false,false]}"#
+        #expect(try JSONDecoder().decode(HoleEntry.self, from: Data(scored.utf8)).parChosen)
+        #expect(try !JSONDecoder().decode(HoleEntry.self, from: Data(blank.utf8)).parChosen)
+    }
+
+    @Test func gamesNameNamesBothGames() {
+        var round = makeRound()
+        #expect(round.gamesName == "4-man scotch")
+        round.stableford = .individual
+        #expect(round.gamesName == "4-man scotch + Stableford")
+        round.stableford = .team
+        #expect(round.gamesName == "4-man scotch + Team Stableford")
     }
 }

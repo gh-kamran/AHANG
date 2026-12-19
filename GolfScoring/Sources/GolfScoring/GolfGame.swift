@@ -59,4 +59,28 @@ public enum GameKind: String, Codable, CaseIterable, Sendable {
         case .teamSixPoint: TeamScotchGame()
         }
     }
+
+    /// Short enough for the top of a screen.
+    public var shortName: String {
+        switch self {
+        case .scotch: "4-man scotch"
+        case .ninePoint: "3-man scotch"
+        case .teamSixPoint: "Team scotch"
+        }
+    }
+
+    /// How points are won, as the game boxes show it.
+    public var scoring: String {
+        switch self {
+        case .scotch:
+            "Each hole by net score: 1st 6 points, 2nd 4, 3rd 2, 4th 0. Ties split the points "
+                + "for their places. Each pair of golfers settles the difference in points."
+        case .ninePoint:
+            "Each hole by net score: 1st 5 points, 2nd 3, 3rd 1. Ties split the points for "
+                + "their places. Each pair of golfers settles the difference in points."
+        case .teamSixPoint:
+            "Two teams of two, 6 points a hole: low man 2, low team total 2, proximity 1, "
+                + "birdie 1. Win all four for an umbrella, worth 12. Ties win nothing."
+        }
+    }
 }

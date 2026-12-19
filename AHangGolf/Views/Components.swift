@@ -5,17 +5,19 @@ import SwiftUI
 struct ToggleButtonStyle: ButtonStyle {
     let isOn: Bool
     var fillsWidth = true
+    /// Text color when off, if not the usual navy, e.g. red for a button that erases.
+    var offText: Color? = nil
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.medium))
+            .font(.subheadline.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .padding(.horizontal, 10)
             .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: fillsWidth ? 44 : 36)
-            .foregroundStyle(isOn ? Color(.systemBackground) : .primary)
-            .background(isOn ? Color.primary : Color(.secondarySystemBackground), in: .rect(cornerRadius: 8))
+            .foregroundStyle(isOn ? Theme.onLime : offText ?? Theme.ink)
+            .background(isOn ? Theme.lime : Theme.pill, in: .capsule)
             .contentShape(.rect)
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
     }
@@ -47,8 +49,9 @@ struct HoleChip: View {
             .font(.subheadline)
             .monospacedDigit()
             .frame(maxWidth: .infinity, minHeight: 36)
-            .foregroundStyle(isOn ? Color(.systemBackground) : isDimmed ? .secondary : .primary)
-            .background(isOn ? Color.primary : Color(.secondarySystemBackground), in: .rect(cornerRadius: 6))
+            .fontWeight(isOn ? .bold : .regular)
+            .foregroundStyle(isOn ? Theme.onLime : isDimmed ? .secondary : Theme.ink)
+            .background(isOn ? Theme.lime : Theme.pill, in: .rect(cornerRadius: 10))
             .contentShape(.rect)
     }
 }
@@ -119,10 +122,26 @@ struct ResultHeader: View {
 extension View {
     /// What every screen shares: its name at the top and the credit at the bottom.
     func screenFrame(
-        _ title: String, background: Color = Color(.systemGroupedBackground)
+        _ title: String, background: Color = Theme.page
     ) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .scrollContentBackground(.hidden)
+            .background(background)
+            .toolbarBackground(Theme.navy, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                // The crest on the left of the navy bar, after the back button where there is one.
+                ToolbarItem(placement: .topBarLeading) {
+                    Image(.crest)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 32)
+                        .accessibilityLabel("A-HANG Golf Games")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             .modifier(CreditModifier(background: background))
     }
 }
@@ -140,7 +159,7 @@ private struct CreditModifier: ViewModifier {
                 // Left out while typing, or it would ride up on top of the keyboard.
                 if !keyboardIsUp {
                     VStack(spacing: 0) {
-                        Text("AGG v\(Self.version)")
+                        Text("A-HANG Golf Games v\(Self.version)")
                         Text("Developed by KH")
                     }
                         .font(.caption2)
@@ -155,5 +174,37 @@ private struct CreditModifier: ViewModifier {
                 for: UIResponder.keyboardWillShowNotification)) { _ in keyboardIsUp = true }
             .onReceive(NotificationCenter.default.publisher(
                 for: UIResponder.keyboardWillHideNotification)) { _ in keyboardIsUp = false }
+    }
+}
+
+/// Round white - and + buttons in a pale blue capsule. A button greys out when its action
+/// is nil, because there is nowhere further to go.
+struct PillStepper: View {
+    let label: String
+    let decrement: (() -> Void)?
+    let increment: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            button("minus", "Lower \(label)", decrement)
+            button("plus", "Raise \(label)", increment)
+        }
+        .padding(4)
+        .background(Theme.pill, in: .capsule)
+    }
+
+    private func button(_ icon: String, _ name: String, _ action: (() -> Void)?) -> some View {
+        Button { action?() } label: {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.bold))
+                .frame(width: 34, height: 34)
+                .background(Theme.card, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.ink)
+        .disabled(action == nil)
+        .opacity(action == nil ? 0.35 : 1)
+        .accessibilityLabel(name)
     }
 }

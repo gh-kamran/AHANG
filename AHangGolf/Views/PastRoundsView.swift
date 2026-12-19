@@ -2,11 +2,40 @@ import GolfScoring
 import MessageUI
 import SwiftUI
 
-/// Game 1, Game 2 and who pays whom: the part of Final results that is kept after a round.
+/// Who pays whom first, as the summary, then each game's details: the part of Final results
+/// that is kept after a round.
 struct ResultsSections: View {
     let summary: RoundSummary
 
     var body: some View {
+        Section {
+            if summary.payments.isEmpty {
+                Text("All even").font(.headline)
+            }
+            ForEach(summary.payments, id: \.self) { payment in
+                HStack(spacing: 8) {
+                    Text(payment.from).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.7)
+                    Image(systemName: "arrow.right")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.secondary)
+                    Text(payment.to).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 8)
+                    Text(Money.plain(payment.cents))
+                        .font(.headline)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.onLime)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Theme.lime, in: .capsule)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(payment.from) pays \(payment.to) \(Money.plain(payment.cents))")
+            }
+        } header: {
+            Text("Who pays whom").font(.headline).foregroundStyle(Theme.ink).textCase(nil)
+        } footer: {
+            if summary.secondGame != nil { Text("Both games together. Details below.") }
+        }
         Section {
             lines(summary.totals)
         } header: {
@@ -24,19 +53,24 @@ struct ResultsSections: View {
                 .textCase(nil)
             }
         }
+        // The same totals as bar charts, last.
         Section {
-            if summary.payments.isEmpty {
-                Text("All even")
-            }
-            ForEach(summary.payments, id: \.self) { payment in
-                LabeledContent("\(payment.from) pays \(payment.to)", value: Money.plain(payment.cents))
-                    .monospacedDigit()
+            chart("Game 1: \(summary.game)", each: summary.moneyIsEach, summary.totals)
+            if let secondGame = summary.secondGame {
+                chart("Game 2: \(secondGame)", each: summary.secondGameMoneyIsEach, summary.secondGameTotals)
             }
         } header: {
-            Text("Who pays whom")
-        } footer: {
-            if summary.secondGame != nil { Text("Both games together.") }
+            Text("Charts").font(.headline).foregroundStyle(Theme.ink).textCase(nil)
         }
+    }
+
+    private func chart(_ title: String, each: Bool, _ lines: [RoundSummary.Line]) -> some View {
+        GameChart(title: title, each: each, rows: lines.map { .init(name: $0.name, points: $0.points, cents: $0.cents) })
+            .font(.subheadline)
+            .fixedSize(horizontal: false, vertical: true)
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 
     private func lines(_ lines: [RoundSummary.Line]) -> some View {
@@ -112,7 +146,7 @@ struct PastRoundView: View {
             .buttonStyle(ToggleButtonStyle(isOn: true))
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .background(Color(.systemBackground))
+            .background(Theme.card)
         }
         .screenFrame(summary.date.formatted(date: .abbreviated, time: .omitted))
         .sheet(isPresented: $composing) {

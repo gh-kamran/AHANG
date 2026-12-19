@@ -37,7 +37,7 @@ struct TeamPicker: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+        .background(Theme.card, in: .rect(cornerRadius: 20))
         // Keeps a dragged golfer in front of the other box.
         .zIndex(drag.map { round.teams[team].contains($0.golfer) } == true ? 1 : 0)
     }
@@ -52,8 +52,8 @@ struct TeamPicker: View {
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .foregroundStyle(isSelected ? Color(.systemBackground) : .primary)
-            .background(isSelected ? Color.primary : Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
+            .foregroundStyle(isSelected ? Theme.onLime : .primary)
+            .background(isSelected ? Theme.lime : Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
             .overlay {
                 if isTarget { RoundedRectangle(cornerRadius: 10).strokeBorder(.primary, lineWidth: 2) }
             }

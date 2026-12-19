@@ -6,6 +6,8 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             RootView(store: store)
+                .fontDesign(.rounded)
+                .foregroundStyle(Theme.ink)
         }
     }
 }

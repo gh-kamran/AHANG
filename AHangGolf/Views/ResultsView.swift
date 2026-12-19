@@ -64,7 +64,7 @@ struct ResultsView: View {
         .padding(.horizontal)
         .padding(.vertical, 8)
         // White, like the hole screen, so the grey End game button stands out.
-        .background(Color(.systemBackground))
+        .background(Theme.card)
     }
 
     /// "Al, Dee" for the golfers with no score on the hole.

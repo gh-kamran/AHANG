@@ -19,7 +19,10 @@ public struct Golfer: Codable, Equatable, Identifiable, Sendable {
 public struct HoleEntry: Equatable, Sendable {
     public static let parRange = 3...5
 
-    public var par: Int
+    /// Starts at 4 but counts only once `parChosen`.
+    public private(set) var par: Int
+    /// Scores can't be entered until the par is picked for the hole.
+    public private(set) var parChosen = false
     /// Scores as typed. Read them with `score`, which applies the maximum for the par.
     public var scores: [Int?]
     public var strokes: [Bool]
@@ -41,16 +44,25 @@ public struct HoleEntry: Equatable, Sendable {
         didSet { if !roll { reroll = false } }
     }
 
-    public init(playerCount: Int, par: Int = 4) {
-        self.par = par
+    /// Without a par, the hole starts at 4 and waits for the par to be chosen.
+    public init(playerCount: Int, par: Int? = nil) {
+        self.par = par ?? 4
+        parChosen = par != nil
         scores = Array(repeating: nil, count: playerCount)
         strokes = Array(repeating: false, count: playerCount)
     }
 
     public var isComplete: Bool { scores.allSatisfy { $0 != nil } }
 
+    public mutating func choosePar(_ newPar: Int) {
+        par = min(max(newPar, Self.parRange.lowerBound), Self.parRange.upperBound)
+        parChosen = true
+    }
+
     /// Gives every golfer without a score the par, which is what the hole screen shows them.
+    /// Does nothing until the par is chosen.
     public mutating func fillMissingWithPar() {
+        guard parChosen else { return }
         scores = scores.map { $0 ?? par }
     }
 
@@ -70,7 +82,7 @@ public struct HoleEntry: Equatable, Sendable {
 
 extension HoleEntry: Codable {
     private enum CodingKeys: String, CodingKey {
-        case par, scores, strokes, proximity, press, repress, roll, reroll
+        case par, parChosen, scores, strokes, proximity, press, repress, roll, reroll
         /// How earlier versions saved presses: a count.
         case presses
     }
@@ -86,6 +98,8 @@ extension HoleEntry: Codable {
         par = try min(max(c.decode(Int.self, forKey: .par), Self.parRange.lowerBound), Self.parRange.upperBound)
         scores = try c.decode([Int?].self, forKey: .scores)
         strokes = try c.decode([Bool].self, forKey: .strokes)
+        // Earlier versions had no par to choose: a hole with a score already has its par.
+        parChosen = try c.decodeIfPresent(Bool.self, forKey: .parChosen) ?? scores.contains { $0 != nil }
         proximity = try c.decodeIfPresent(Int.self, forKey: .proximity)
         if let rolled = try? c.decode(SavedRoll.self, forKey: .roll) {
             let presses = try c.decodeIfPresent(Int.self, forKey: .presses) ?? 0
@@ -104,6 +118,7 @@ extension HoleEntry: Codable {
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(par, forKey: .par)
+        try c.encode(parChosen, forKey: .parChosen)
         try c.encode(scores, forKey: .scores)
         try c.encode(strokes, forKey: .strokes)
         try c.encodeIfPresent(proximity, forKey: .proximity)
@@ -124,6 +139,16 @@ public enum StablefordMode: String, Codable, CaseIterable, Sendable {
         case .off: "None"
         case .individual: "Individual Stableford"
         case .team: "Team Stableford"
+        }
+    }
+
+    /// How points are won, as the game boxes show it.
+    public var scoring: String {
+        let points = "Points each hole by net score: double bogey or worse 0, bogey 1, par 2, birdie 3, eagle 4."
+        return switch self {
+        case .off: "Play Game 1 only."
+        case .individual: "\(points) Most points wins, paid by place or as a pot."
+        case .team: "\(points) Partners add their points; the winning team splits the pot. Needs 4 golfers."
         }
     }
 }
@@ -246,6 +271,12 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
         case 3: "3rd"
         default: "\(place)th"
         }
+    }
+
+    /// Both games, short enough for the top of each screen: "4-man scotch + Stableford".
+    public var gamesName: String {
+        guard let sides = stablefordSides else { return game.shortName }
+        return "\(game.shortName) + \(sides.count == 2 ? "Team Stableford" : "Stableford")"
     }
 
     /// Who plays as one in the Stableford game, or nil when it isn't played.

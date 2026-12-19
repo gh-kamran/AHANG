@@ -12,6 +12,22 @@ import Observation
     private(set) var history: [RoundSummary] = [] {
         didSet { if history != oldValue { saveHistory() } }
     }
+    /// Entries for the next round, before it starts. Not saved.
+    var draft = Round()
+
+    /// The round in progress, or the next one while it is being set up.
+    var current: Round {
+        get { round ?? draft }
+        set { if round == nil { draft = newValue } else { round = newValue } }
+    }
+
+    /// Starts the round being set up. Does nothing if one is already in progress.
+    func startRound() {
+        guard round == nil else { return }
+        draft.date = Date()
+        round = draft
+    }
+
     /// Shown to the user when the round can't be saved or read.
     var problem: String?
 
@@ -31,6 +47,13 @@ import Observation
             history.insert(RoundSummary(round), at: 0)
         }
         round = nil
+        draft = Round()
+    }
+
+    /// Erases the round in progress without keeping its results.
+    func eraseRound() {
+        round = nil
+        draft = Round()
     }
 
     func deletePastRounds(at offsets: IndexSet) {

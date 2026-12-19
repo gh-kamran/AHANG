@@ -180,9 +180,9 @@ import Testing
     @Test func changingParBackRestoresTheScore() {
         var round = makeRound()
         round.play(1, [8, 7, 5, 4])
-        round.holes[0].par = 3
+        round.holes[0].choosePar(3)
         #expect(round.points(1) == [1, 1, 4, 6])
-        round.holes[0].par = 4
+        round.holes[0].choosePar(4)
         #expect(round.points(1) == [0, 2, 4, 6])
     }
 

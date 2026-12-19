@@ -41,16 +41,20 @@ struct HoleView: View {
                         )
                     }
                 }
+                // Scores wait for the par, so the par shown in grey is always the right one.
+                .disabled(!parChosen)
+                .opacity(parChosen ? 1 : 0.35)
                 if round.game.rules.hasTeams {
                     TeamPoints(round: round, hole: hole, proximity: $round.holes[hole].proximity)
                 }
                 multiplierControls
             }
             .padding(.horizontal)
-            .padding(.vertical, 8)
+            .padding(.top, Theme.topGap)
+            .padding(.bottom, 8)
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
-        .screenFrame("Hole \(hole + 1)", background: Color(.systemBackground))
+        .screenFrame("Hole \(hole + 1)", background: Theme.card)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
@@ -59,9 +63,26 @@ struct HoleView: View {
         Binding { round.holes[hole].score(golfer) } set: { round.holes[hole].scores[golfer] = $0 }
     }
 
+    private var parChosen: Bool { round.holes[hole].parChosen }
+
+    /// One button for each par. Nothing is picked on a new hole.
     private var parRow: some View {
-        Stepper(value: $round.holes[hole].par, in: HoleEntry.parRange) {
-            Text("Par \(round.holes[hole].par)").monospacedDigit()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("Par").frame(width: 44, alignment: .leading)
+                ForEach(HoleEntry.parRange, id: \.self) { par in
+                    let isOn = parChosen && round.holes[hole].par == par
+                    Button("\(par)") { round.holes[hole].choosePar(par) }
+                        .buttonStyle(ToggleButtonStyle(isOn: isOn))
+                        .accessibilityLabel("Par \(par)")
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            if !parChosen {
+                Text("Choose the par to enter scores.")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
         }
     }
 
@@ -96,23 +117,29 @@ struct HoleView: View {
                     .font(.subheadline)
             }
             HStack(spacing: 8) {
-                Button("Standings") { path.append(.standings) }
-                    .buttonStyle(ToggleButtonStyle(isOn: false))
+                Button("Standings") {
+                    round.holes[hole].fillMissingWithPar()
+                    path.append(.standings)
+                }
+                .buttonStyle(ToggleButtonStyle(isOn: false))
                 Button(fixing ? "Save" : isLastHole ? "Save and finish" : "Save and next", action: save)
                     .buttonStyle(ToggleButtonStyle(isOn: true))
+                    .disabled(!parChosen)
             }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
-        .background(Color(.systemBackground))
+        .background(Theme.card)
     }
 
+    /// Leaving a hole with its par chosen keeps the par for golfers left alone.
     private func show(_ hole: Int) {
+        round.holes[self.hole].fillMissingWithPar()
         if fixing { fixedHole = hole } else { round.currentHole = hole }
     }
 
     /// Entries are already stored as they are made. Golfers left alone get the par they were
-    /// shown, then the screen moves on.
+    /// shown, then the screen moves on. Needs the par chosen.
     private func save() {
         round.holes[hole].fillMissingWithPar()
         if fixing {
@@ -226,7 +253,7 @@ private struct ScoreRow: View {
                 .accessibilityLabel("Stroke for \(name)")
                 .accessibilityAddTraits(stroke ? .isSelected : [])
 
-            HStack(spacing: 0) {
+            HStack(spacing: 2) {
                 stepButton("minus", "Lower score for \(name)", by: -1)
                 Menu {
                     Picker("Score", selection: shownScore) {
@@ -235,11 +262,10 @@ private struct ScoreRow: View {
                     }
                 } label: {
                     Text("\(score ?? par)")
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(isDefault ? .secondary : .primary)
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(isDefault ? .secondary : Theme.ink)
                         .monospacedDigit()
                         .frame(width: 36, height: 36)
-                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 6))
                         .contentShape(.rect)
                 }
                 .tint(.primary)
@@ -247,6 +273,8 @@ private struct ScoreRow: View {
                 .accessibilityValue(score.map(String.init) ?? "par \(par), not saved yet")
                 stepButton("plus", "Raise score for \(name)", by: 1)
             }
+            .padding(4)
+            .background(Theme.pill, in: .capsule)
         }
         .padding(.vertical, 6)
     }
@@ -270,11 +298,13 @@ private struct ScoreRow: View {
             score = min(max((score ?? par) + change, 1), maxScore)
         } label: {
             Image(systemName: icon)
-                .frame(width: 40, height: 44)
-                .contentShape(.rect)
+                .font(.subheadline.weight(.bold))
+                .frame(width: 36, height: 36)
+                .background(Theme.card, in: .circle)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.tint)
+        .foregroundStyle(Theme.ink)
         .accessibilityLabel(label)
     }
 }

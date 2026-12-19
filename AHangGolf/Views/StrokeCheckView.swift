@@ -34,7 +34,7 @@ struct StrokeCheckView: View {
                 .buttonStyle(ToggleButtonStyle(isOn: true))
                 .padding(.horizontal)
                 .padding(.vertical, 8)
-                .background(Color(.systemGroupedBackground))
+                .background(Theme.page)
         }
         .screenFrame("Stroke check")
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -46,15 +46,19 @@ struct StrokeCheckView: View {
         let holes = marked.isEmpty
             ? "" : " on \(marked.map { "\($0 + 1)" }.joined(separator: ", "))"
         return VStack(alignment: .leading, spacing: 6) {
-            Stepper(value: $round.golfers[golfer].strokes, in: 0...Round.holeCount) {
-                HStack {
-                    Text(round.name(golfer)).lineLimit(1)
-                    Spacer()
-                    Text("Setup \(round.golfers[golfer].strokes)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
+            HStack {
+                Text(round.name(golfer)).lineLimit(1)
+                Spacer()
+                Text("Setup \(round.golfers[golfer].strokes)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                let strokes = round.golfers[golfer].strokes
+                PillStepper(
+                    label: "setup strokes for \(round.name(golfer))",
+                    decrement: strokes > 0 ? { round.golfers[golfer].strokes -= 1 } : nil,
+                    increment: strokes < Round.holeCount ? { round.golfers[golfer].strokes += 1 } : nil
+                )
             }
             Text("\(matches ? "Matches" : "Doesn't match"): marked \(marked.count)\(holes)")
                 .font(.footnote)

@@ -7,7 +7,20 @@ private struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            GolferForm(round: $round, showsPhones: true) {} footer: {}
+            GolferForm(round: $round, showsPhones: true) {
+                Section {
+                    NavigationLink {
+                        GameSettingsPage(round: $round, second: false)
+                    } label: {
+                        LabeledContent("Game 1", value: "\(round.game.shortName), \(Money.plain(round.centsPerPoint))")
+                    }
+                    NavigationLink {
+                        GameSettingsPage(round: $round, second: true)
+                    } label: {
+                        LabeledContent("Game 2", value: round.stablefordSides == nil ? "None" : round.stableford.name)
+                    }
+                }
+            } footer: {}
             .screenFrame("Settings")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -29,6 +42,7 @@ private struct RoundSettingsModifier: ViewModifier {
                     Button("Settings", systemImage: "gearshape") { showing = true }
                 }
             }
+            .navigationSubtitle(round.gamesName)
             .sheet(isPresented: $showing) { SettingsView(round: $round) }
     }
 }

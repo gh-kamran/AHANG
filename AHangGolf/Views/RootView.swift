@@ -2,6 +2,8 @@ import GolfScoring
 import SwiftUI
 
 enum Screen: Hashable {
+    case game2
+    case golfers
     case hole
     /// One hole opened from a later screen to correct it.
     case fixHole(Int)
@@ -19,9 +21,13 @@ struct RootView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            SetupView(store: store, path: $path)
+            GamesView(store: store, path: $path)
                 .navigationDestination(for: Screen.self) { screen in
-                    if case .pastRounds = screen {
+                    if case .game2 = screen {
+                        Game2View(store: store, path: $path)
+                    } else if case .golfers = screen {
+                        SetupView(store: store, path: $path)
+                    } else if case .pastRounds = screen {
                         PastRoundsView(store: store)
                     } else if case .pastRound(let id) = screen {
                         if let summary = store.history.first(where: { $0.id == id }) {
@@ -60,7 +66,7 @@ struct RootView: View {
         case .fixHole(let hole): HoleView(round: round, path: $path, fixing: hole)
         case .standings: StandingsView(round: round.wrappedValue)
         case .strokeCheck: StrokeCheckView(round: round, path: $path)
-        case .pastRounds, .pastRound:
+        case .game2, .golfers, .pastRounds, .pastRound:
             EmptyView()
         case .results:
             ResultsView(round: round.wrappedValue) { hole in
