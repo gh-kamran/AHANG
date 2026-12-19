@@ -48,6 +48,10 @@ struct SetupView: View {
                 Button(store.round == nil ? "Start" : "Continue", action: play)
             }
         }
+        // Ending the round from the results screen also starts the next one blank.
+        .onChange(of: store.round == nil) { _, ended in
+            if ended { draft = Round() }
+        }
         .alert("Start a new round?", isPresented: $confirmingNewRound) {
             Button("Erase everything", role: .destructive, action: startOver)
             Button("Cancel", role: .cancel) {}

@@ -2,9 +2,11 @@ import GolfScoring
 import SwiftUI
 
 /// Form for golfers, teams and point value, shared by setup and settings.
-/// `header` and `footer` add rows above and below it.
+/// `header` and `footer` add rows above and below it. Phone numbers are only asked for in
+/// settings, so the first screen has room for everything else.
 struct GolferForm<Header: View, Footer: View>: View {
     @Binding var round: Round
+    var showsPhones = false
     @ViewBuilder let header: Header
     @ViewBuilder let footer: Footer
     @FocusState private var focus: GolferField?
@@ -18,8 +20,14 @@ struct GolferForm<Header: View, Footer: View>: View {
                 if round.game.rules.hasTeams || round.stablefordSides?.count == 2 {
                     TeamPicker(round: $round)
                 }
-                ForEach(round.golfers.indices, id: \.self) { index in
-                    Section { golferRows(index, golfer(index)) }
+                if showsPhones {
+                    ForEach(round.golfers.indices, id: \.self) { index in
+                        Section { golferRows(index, golfer(index)) }
+                    }
+                } else {
+                    Section {
+                        ForEach(round.golfers.indices, id: \.self) { golferRows($0, golfer($0)) }
+                    }
                 }
                 footer
             }
@@ -72,11 +80,13 @@ struct GolferForm<Header: View, Footer: View>: View {
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .id(GolferField.name(index))
 
-        TextField("Phone (optional)", text: golfer.phone)
-            .keyboardType(.phonePad)
-            .textContentType(.telephoneNumber)
-            .focused($focus, equals: .phone(index))
-            .id(GolferField.phone(index))
+        if showsPhones {
+            TextField("Phone (optional)", text: golfer.phone)
+                .keyboardType(.phonePad)
+                .textContentType(.telephoneNumber)
+                .focused($focus, equals: .phone(index))
+                .id(GolferField.phone(index))
+        }
     }
 
     private func showFocusedField(_ scroller: ScrollViewProxy) {
@@ -120,7 +130,7 @@ private struct StablefordSection: View {
             }
             .pickerStyle(.menu)
             if round.stableford != .off {
-                Stepper(onIncrement: step(by: 100), onDecrement: step(by: -100)) {
+                Stepper(onIncrement: step(up: true), onDecrement: step(up: false)) {
                     LabeledContent("Pot, each golfer") {
                         Text(Money.plain(round.stablefordPotCents)).monospacedDigit().foregroundStyle(.primary)
                     }
@@ -154,9 +164,8 @@ private struct StablefordSection: View {
             + "If everyone ties, no one pays."
     }
 
-    private func step(by change: Int) -> (() -> Void)? {
-        let next = round.stablefordPotCents + change
-        guard (100...100_000).contains(next) else { return nil }
-        return { round.stablefordPotCents = next }
+    private func step(up: Bool) -> (() -> Void)? {
+        let next = Money.stepPot(round.stablefordPotCents, up: up)
+        return next == round.stablefordPotCents ? nil : { round.stablefordPotCents = next }
     }
 }

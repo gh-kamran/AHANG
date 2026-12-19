@@ -4,26 +4,46 @@ import SwiftUI
 
 struct ResultsView: View {
     let round: Round
+    /// Opens a hole to put in its missing scores.
+    let fix: (Int) -> Void
+    /// Clears the round and goes back to the first screen.
+    let end: () -> Void
     @State private var composing = false
+    @State private var confirmingEnd = false
 
     var body: some View {
         let board = Scoreboard(round)
         List {
+            if !round.incompleteHoles.isEmpty {
+                Section {
+                    ForEach(round.incompleteHoles, id: \.self) { hole in
+                        Button { fix(hole) } label: {
+                            LabeledContent("Hole \(hole + 1)", value: missingNames(hole))
+                                .foregroundStyle(.red)
+                        }
+                        .tint(.red)
+                        .accessibilityHint("Opens the hole to enter the missing scores.")
+                    }
+                } header: {
+                    Text("Missing scores").foregroundStyle(.red)
+                } footer: {
+                    Text("These holes aren't counted until every score is in. Tap one to fix it.")
+                }
+            }
             Section {
                 TotalsTable(round: round, board: board)
             } header: {
-                ResultHeader(title: "Totals", moneyTitle: round.game.rules.hasTeams ? "Money each" : "Money").textCase(nil)
-            } footer: {
-                if board.holesCounted < Round.holeCount {
-                    Text("Only \(board.holesCounted) of \(Round.holeCount) holes are counted. The rest are missing a score.")
-                }
+                ResultHeader(
+                    title: "Game 1: \(round.game.rules.name)",
+                    moneyTitle: round.game.rules.hasTeams ? "Money each" : "Money"
+                ).textCase(nil)
             }
             if let stableford = board.stableford {
                 Section {
                     StablefordTable(round: round, result: stableford)
                 } header: {
                     ResultHeader(
-                        title: round.stableford.name,
+                        title: "Game 2: \(round.stableford.name)",
                         moneyTitle: stableford.sides.count == 2 ? "Money each" : "Money"
                     ).textCase(nil)
                 }
@@ -44,15 +64,9 @@ struct ResultsView: View {
             } footer: {
                 if board.stableford != nil { Text("Both games together.") }
             }
-            Section {
-                if MFMessageComposeViewController.canSendText() {
-                    Button("Text results") { composing = true }
-                } else {
-                    ShareLink("Text results", item: ResultsMessage.text(for: round))
-                }
-            }
         }
         .listSectionSpacing(.compact)
+        .safeAreaInset(edge: .bottom) { bottomBar }
         .screenFrame("Final results")
         .sheet(isPresented: $composing) {
             MessageComposer(
@@ -61,6 +75,38 @@ struct ResultsView: View {
             )
             .ignoresSafeArea()
         }
+        .alert("End this round?", isPresented: $confirmingEnd) {
+            Button("End round", role: .destructive, action: end)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This erases the golfers, strokes and every score, ready for a new round. Text the results first if you want to keep them.")
+        }
+    }
+
+    private var bottomBar: some View {
+        HStack(spacing: 8) {
+            Button("End game") { confirmingEnd = true }
+                .buttonStyle(ToggleButtonStyle(isOn: false))
+            if MFMessageComposeViewController.canSendText() {
+                Button("Text results") { composing = true }
+                    .buttonStyle(ToggleButtonStyle(isOn: true))
+            } else {
+                ShareLink(item: ResultsMessage.text(for: round)) { Text("Text results") }
+                    .buttonStyle(ToggleButtonStyle(isOn: true))
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        // White, like the hole screen, so the grey End game button stands out.
+        .background(Color(.systemBackground))
+    }
+
+    /// "Al, Dee" for the golfers with no score on the hole.
+    private func missingNames(_ hole: Int) -> String {
+        round.golfers.indices
+            .filter { round.holes[hole].scores[$0] == nil }
+            .map(round.name)
+            .joined(separator: ", ")
     }
 }
 

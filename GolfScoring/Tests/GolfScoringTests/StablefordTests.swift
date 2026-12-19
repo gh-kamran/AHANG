@@ -110,6 +110,17 @@ import Testing
     }
 }
 
+@Suite struct DefaultScoreTests {
+    @Test func savingAHoleGivesParToGolfersLeftAlone() {
+        var round = makeRound()
+        round.holes[2].par = 3
+        round.holes[2].scores = [nil, 5, nil, 2]
+        round.holes[2].fillMissingWithPar()
+        #expect(round.holes[2].scores == [3, 5, 3, 2])
+        #expect(round.incompleteHoles.count == 17)
+    }
+}
+
 /// Marked strokes against strokes from setup, through the changes made during a round.
 @Suite struct StrokeCheckTests {
     @Test func countsEveryMarkedHole() {

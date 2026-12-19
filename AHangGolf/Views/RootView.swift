@@ -52,7 +52,13 @@ struct RootView: View {
         case .fixHole(let hole): HoleView(round: round, path: $path, fixing: hole)
         case .standings: StandingsView(round: round.wrappedValue)
         case .strokeCheck: StrokeCheckView(round: round, path: $path)
-        case .results: ResultsView(round: round.wrappedValue)
+        case .results:
+            ResultsView(round: round.wrappedValue) { hole in
+                path.append(.fixHole(hole))
+            } end: {
+                path = []
+                store.round = nil
+            }
         }
     }
 

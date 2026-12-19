@@ -97,6 +97,12 @@ import Testing
         #expect(Money.stepPointValue(cents, up: false) == down)
     }
 
+    @Test(arguments: [(500, 1000, 500), (1000, 1500, 500), (600, 1000, 500), (100, 500, 500)])
+    func potSteps(cents: Int, up: Int, down: Int) {
+        #expect(Money.stepPot(cents, up: true) == up)
+        #expect(Money.stepPot(cents, up: false) == down)
+    }
+
     @Test func pointValueStartsAtTwentyFiveCents() {
         #expect(Round().centsPerPoint == 25)
     }

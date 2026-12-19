@@ -77,18 +77,20 @@ import Testing
         #expect(round.multiplier(5) == 1)
     }
 
-    @Test func eachSwitchTurnsOnAndOffByItself() {
+    @Test func repressAndRerollNeedPressAndRoll() {
         var round = makeRound()
         round.holes[3].repress = true
         round.holes[3].reroll = true
-        #expect(round.multiplier(4) == 4)
+        #expect(!round.holes[3].repress && !round.holes[3].reroll)
+        #expect(round.multiplier(4) == 1)
         round.holes[3].press = true
+        round.holes[3].repress = true
         round.holes[3].roll = true
+        round.holes[3].reroll = true
         #expect(round.multiplier(4) == 16)
         round.holes[3].press = false
-        round.holes[3].repress = false
         round.holes[3].roll = false
-        round.holes[3].reroll = false
+        #expect(!round.holes[3].repress && !round.holes[3].reroll)
         #expect(round.multiplier(4) == 1)
     }
 
@@ -106,7 +108,7 @@ import Testing
 
     @Test func allMultipliersStack() {
         var round = makeRound()
-        round.holes[0].press = true
+        round.holes[1].press = true
         round.holes[1].repress = true
         round.holes[1].roll = true
         round.holes[1].reroll = true
@@ -114,7 +116,7 @@ import Testing
         #expect(round.multiplier(2) == 16)
         #expect(round.points(2) == [80, 80, 16, 16])
         #expect(round.game.rules.multiplierReasons(hole: 1, in: round)
-            == ["press on 1", "re-press on 2", "roll", "re-roll"])
+            == ["press on 2", "re-press on 2", "roll", "re-roll"])
     }
 
     @Test func editingAPastHoleRecalculatesLaterOnes() {

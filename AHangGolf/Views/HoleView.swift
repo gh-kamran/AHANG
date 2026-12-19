@@ -36,6 +36,7 @@ struct HoleView: View {
                             par: round.holes[hole].par,
                             maxScore: round.holes[hole].maxScore,
                             score: score(golfer),
+                            isDefault: round.holes[hole].scores[golfer] == nil,
                             stroke: $round.holes[hole].strokes[golfer]
                         )
                     }
@@ -64,7 +65,8 @@ struct HoleView: View {
         }
     }
 
-    /// Four switches; each doubles the points while it is on.
+    /// Four switches; each doubles the points while it is on. Re-press and re-roll wait for
+    /// a press or roll on this hole.
     private var multiplierControls: some View {
         let rules = round.game.rules
         let reasons = rules.multiplierReasons(hole: hole, in: round)
@@ -72,8 +74,10 @@ struct HoleView: View {
             HStack(spacing: 6) {
                 MultiplierSwitch(title: "Press", isOn: $round.holes[hole].press)
                 MultiplierSwitch(title: "Re-press", isOn: $round.holes[hole].repress)
+                    .disabled(!round.holes[hole].press)
                 MultiplierSwitch(title: "Roll", isOn: $round.holes[hole].roll)
                 MultiplierSwitch(title: "Re-roll", isOn: $round.holes[hole].reroll)
+                    .disabled(!round.holes[hole].roll)
             }
             Text("Multiplier \(rules.multiplier(hole: hole, in: round))x"
                 + (reasons.isEmpty ? "" : ": " + reasons.joined(separator: ", ")))
@@ -107,8 +111,10 @@ struct HoleView: View {
         if fixing { fixedHole = hole } else { round.currentHole = hole }
     }
 
-    /// Entries are already stored as they are made, so this only moves on.
+    /// Entries are already stored as they are made. Golfers left alone get the par they were
+    /// shown, then the screen moves on.
     private func save() {
+        round.holes[hole].fillMissingWithPar()
         if fixing {
             path.removeLast()
         } else if isLastHole {
@@ -199,6 +205,8 @@ private struct ScoreRow: View {
     let par: Int
     let maxScore: Int
     @Binding var score: Int?
+    /// No score entered yet: the par is shown in grey, and saving the hole keeps it.
+    let isDefault: Bool
     @Binding var stroke: Bool
 
     var body: some View {
@@ -221,13 +229,14 @@ private struct ScoreRow: View {
             HStack(spacing: 0) {
                 stepButton("minus", "Lower score for \(name)", by: -1)
                 Menu {
-                    Picker("Score", selection: $score) {
+                    Picker("Score", selection: shownScore) {
                         Text("No score").tag(Int?.none)
                         ForEach(1...maxScore, id: \.self) { Text("\($0)").tag(Int?.some($0)) }
                     }
                 } label: {
-                    Text(score.map(String.init) ?? "")
+                    Text("\(score ?? par)")
                         .font(.title3.weight(.medium))
+                        .foregroundStyle(isDefault ? .secondary : .primary)
                         .monospacedDigit()
                         .frame(width: 36, height: 36)
                         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 6))
@@ -235,25 +244,30 @@ private struct ScoreRow: View {
                 }
                 .tint(.primary)
                 .accessibilityLabel("Score for \(name)")
-                .accessibilityValue(score.map(String.init) ?? "none")
+                .accessibilityValue(score.map(String.init) ?? "par \(par), not saved yet")
                 stepButton("plus", "Raise score for \(name)", by: 1)
             }
         }
         .padding(.vertical, 6)
     }
 
+    /// The menu starts on the par shown.
+    private var shownScore: Binding<Int?> {
+        Binding { score ?? par } set: { score = $0 }
+    }
+
     private var detail: String {
-        guard let net else { return "No score" }
+        guard let net else { return "Par unless changed" }
         let netText = stroke ? "Net \(net)" : nil
         let pointsText = points.map { "\($0) pts" }
         let parts = [netText, pointsText].compactMap { $0 }
         return parts.isEmpty ? "Waiting for others" : parts.joined(separator: ", ")
     }
 
-    /// The first tap on either button enters par.
+    /// Starts from the par shown when nothing has been entered.
     private func stepButton(_ icon: String, _ label: String, by change: Int) -> some View {
         Button {
-            score = score.map { min(max($0 + change, 1), maxScore) } ?? par
+            score = min(max((score ?? par) + change, 1), maxScore)
         } label: {
             Image(systemName: icon)
                 .frame(width: 40, height: 44)

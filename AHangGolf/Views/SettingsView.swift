@@ -7,7 +7,7 @@ private struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            GolferForm(round: $round) {} footer: {}
+            GolferForm(round: $round, showsPhones: true) {} footer: {}
             .screenFrame("Settings")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

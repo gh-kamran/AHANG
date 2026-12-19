@@ -26,11 +26,20 @@ public struct HoleEntry: Equatable, Sendable {
     /// The golfer who won proximity, in games that use it.
     public var proximity: Int?
     /// Each one doubles the points when on. Presses last to the end of the nine;
-    /// rolls count for this hole only.
-    public var press = false
-    public var repress = false
-    public var roll = false
-    public var reroll = false
+    /// rolls count for this hole only. A re-press needs a press on the same hole, and a
+    /// re-roll a roll: turning either off takes its re-press or re-roll with it.
+    public var press = false {
+        didSet { if !press { repress = false } }
+    }
+    public var repress = false {
+        didSet { if !press { repress = false } }
+    }
+    public var roll = false {
+        didSet { if !roll { reroll = false } }
+    }
+    public var reroll = false {
+        didSet { if !roll { reroll = false } }
+    }
 
     public init(playerCount: Int, par: Int = 4) {
         self.par = par
@@ -39,6 +48,11 @@ public struct HoleEntry: Equatable, Sendable {
     }
 
     public var isComplete: Bool { scores.allSatisfy { $0 != nil } }
+
+    /// Gives every golfer without a score the par, which is what the hole screen shows them.
+    public mutating func fillMissingWithPar() {
+        scores = scores.map { $0 ?? par }
+    }
 
     public func netScore(_ golfer: Int) -> Int? {
         score(golfer).map { strokes[golfer] ? $0 - 1 : $0 }
@@ -80,9 +94,9 @@ extension HoleEntry: Codable {
             reroll = rolled == .rerolled
         } else {
             press = try c.decodeIfPresent(Bool.self, forKey: .press) ?? false
-            repress = try c.decodeIfPresent(Bool.self, forKey: .repress) ?? false
+            repress = try press && (c.decodeIfPresent(Bool.self, forKey: .repress) ?? false)
             roll = try c.decodeIfPresent(Bool.self, forKey: .roll) ?? false
-            reroll = try c.decodeIfPresent(Bool.self, forKey: .reroll) ?? false
+            reroll = try roll && (c.decodeIfPresent(Bool.self, forKey: .reroll) ?? false)
         }
     }
 

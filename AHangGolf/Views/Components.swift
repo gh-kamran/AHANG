@@ -78,7 +78,7 @@ struct ResultRow: View {
         HStack {
             Text(title)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(points).frame(minWidth: 50, alignment: .trailing)
             Text(money).frame(minWidth: 90, alignment: .trailing)
