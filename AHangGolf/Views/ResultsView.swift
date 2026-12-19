@@ -12,7 +12,6 @@ struct ResultsView: View {
     @State private var confirmingEnd = false
 
     var body: some View {
-        let board = Scoreboard(round)
         List {
             if !round.incompleteHoles.isEmpty {
                 Section {
@@ -30,40 +29,7 @@ struct ResultsView: View {
                     Text("These holes aren't counted until every score is in. Tap one to fix it.")
                 }
             }
-            Section {
-                TotalsTable(round: round, board: board)
-            } header: {
-                ResultHeader(
-                    title: "Game 1: \(round.game.rules.name)",
-                    moneyTitle: round.game.rules.hasTeams ? "Money each" : "Money"
-                ).textCase(nil)
-            }
-            if let stableford = board.stableford {
-                Section {
-                    StablefordTable(round: round, result: stableford)
-                } header: {
-                    ResultHeader(
-                        title: "Game 2: \(round.stableford.name)",
-                        moneyTitle: stableford.sides.count == 2 ? "Money each" : "Money"
-                    ).textCase(nil)
-                }
-            }
-            Section {
-                if board.payments.isEmpty {
-                    Text("All even")
-                }
-                ForEach(board.payments, id: \.self) { payment in
-                    LabeledContent(
-                        "\(round.name(payment.from)) pays \(round.name(payment.to))",
-                        value: Money.plain(payment.cents)
-                    )
-                    .monospacedDigit()
-                }
-            } header: {
-                Text("Who pays whom")
-            } footer: {
-                if board.stableford != nil { Text("Both games together.") }
-            }
+            ResultsSections(summary: RoundSummary(round))
         }
         .listSectionSpacing(.compact)
         .safeAreaInset(edge: .bottom) { bottomBar }
@@ -79,7 +45,7 @@ struct ResultsView: View {
             Button("End round", role: .destructive, action: end)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This erases the golfers, strokes and every score, ready for a new round. Text the results first if you want to keep them.")
+            Text("These results are kept under Past rounds on the first screen. The golfers, strokes and scores are erased, ready for a new round.")
         }
     }
 
@@ -110,8 +76,8 @@ struct ResultsView: View {
     }
 }
 
-/// Apple's Messages sheet. The user reviews the text and sends it themselves.
-private struct MessageComposer: UIViewControllerRepresentable {
+/// Apple's Messages sheet. Also used for past rounds. The user reviews the text and sends it themselves.
+struct MessageComposer: UIViewControllerRepresentable {
     let recipients: [String]
     let message: String
     @Environment(\.dismiss) private var dismiss

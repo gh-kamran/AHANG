@@ -8,6 +8,8 @@ enum Screen: Hashable {
     case standings
     case strokeCheck
     case results
+    case pastRounds
+    case pastRound(UUID)
 }
 
 struct RootView: View {
@@ -19,7 +21,13 @@ struct RootView: View {
         NavigationStack(path: $path) {
             SetupView(store: store, path: $path)
                 .navigationDestination(for: Screen.self) { screen in
-                    if let current = store.round {
+                    if case .pastRounds = screen {
+                        PastRoundsView(store: store)
+                    } else if case .pastRound(let id) = screen {
+                        if let summary = store.history.first(where: { $0.id == id }) {
+                            PastRoundView(summary: summary)
+                        }
+                    } else if let current = store.round {
                         // Falls back to the last round, so erasing it can't crash a closing screen.
                         let round = Binding {
                             store.round ?? current
@@ -52,12 +60,14 @@ struct RootView: View {
         case .fixHole(let hole): HoleView(round: round, path: $path, fixing: hole)
         case .standings: StandingsView(round: round.wrappedValue)
         case .strokeCheck: StrokeCheckView(round: round, path: $path)
+        case .pastRounds, .pastRound:
+            EmptyView()
         case .results:
             ResultsView(round: round.wrappedValue) { hole in
                 path.append(.fixHole(hole))
             } end: {
                 path = []
-                store.round = nil
+                store.endRound()
             }
         }
     }

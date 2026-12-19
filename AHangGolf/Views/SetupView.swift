@@ -34,6 +34,13 @@ struct SetupView: View {
                 if !footnote.isEmpty { Text(footnote) }
             }
         } footer: {
+            if !store.history.isEmpty {
+                Section {
+                    NavigationLink(value: Screen.pastRounds) {
+                        LabeledContent("Past rounds", value: "\(store.history.count)")
+                    }
+                }
+            }
             if store.round != nil {
                 Section {
                     Button("Start a new round", role: .destructive) { confirmingNewRound = true }

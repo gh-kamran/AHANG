@@ -162,7 +162,14 @@ import Testing
 }
 
 @Suite struct ScoreTests {
-    @Test(arguments: [(3, 6), (4, 8), (5, 10), (6, 10)])
+    @Test func parIsThreeFourOrFive() throws {
+        #expect(HoleEntry.parRange == 3...5)
+        let json = #"{"par":6,"scores":[11,null,null,null],"strokes":[false,false,false,false]}"#
+        let entry = try JSONDecoder().decode(HoleEntry.self, from: Data(json.utf8))
+        #expect(entry.par == 5 && entry.score(0) == 10)
+    }
+
+    @Test(arguments: [(3, 6), (4, 8), (5, 10)])
     func maximumDependsOnPar(par: Int, most: Int) {
         var entry = HoleEntry(playerCount: 4, par: par)
         entry.scores = [most, most + 1, 2, nil]

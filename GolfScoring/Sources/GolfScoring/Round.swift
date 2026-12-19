@@ -17,7 +17,7 @@ public struct Golfer: Codable, Equatable, Identifiable, Sendable {
 
 /// What was entered on one hole. Arrays are in golfer order.
 public struct HoleEntry: Equatable, Sendable {
-    public static let parRange = 3...6
+    public static let parRange = 3...5
 
     public var par: Int
     /// Scores as typed. Read them with `score`, which applies the maximum for the par.
@@ -58,8 +58,8 @@ public struct HoleEntry: Equatable, Sendable {
         score(golfer).map { strokes[golfer] ? $0 - 1 : $0 }
     }
 
-    /// The most that can be scored: 6 on a par 3, 8 on a par 4 and 10 on anything longer.
-    public var maxScore: Int { min(par * 2, 10) }
+    /// The most that can be scored: 6 on a par 3, 8 on a par 4 and 10 on a par 5.
+    public var maxScore: Int { par * 2 }
 
     /// The score as played, before any stroke is taken off. Going over the maximum counts as
     /// the maximum, without losing what was typed in case the par is changed back.
@@ -82,7 +82,8 @@ extension HoleEntry: Codable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        par = try c.decode(Int.self, forKey: .par)
+        // Earlier versions allowed a par 6, which now counts as a par 5.
+        par = try min(max(c.decode(Int.self, forKey: .par), Self.parRange.lowerBound), Self.parRange.upperBound)
         scores = try c.decode([Int?].self, forKey: .scores)
         strokes = try c.decode([Bool].self, forKey: .strokes)
         proximity = try c.decodeIfPresent(Int.self, forKey: .proximity)
