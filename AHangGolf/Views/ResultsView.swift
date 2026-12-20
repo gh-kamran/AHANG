@@ -41,11 +41,18 @@ struct ResultsView: View {
             )
             .ignoresSafeArea()
         }
-        .alert("End this round?", isPresented: $confirmingEnd) {
-            Button("End round", role: .destructive, action: end)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("These results are kept under Past rounds on the first screen. The golfers, strokes and scores are erased, ready for a new round.")
+        .popup(
+            "End this round?",
+            isPresented: $confirmingEnd,
+            message: "These results are kept under Past rounds on the first screen. The golfers, strokes and scores are erased, ready for a new round."
+        ) {
+            Button("Cancel") { confirmingEnd = false }
+                .buttonStyle(ToggleButtonStyle(isOn: false))
+            Button("End round") {
+                confirmingEnd = false
+                end()
+            }
+            .buttonStyle(ToggleButtonStyle(isOn: false, offText: Theme.loss))
         }
     }
 

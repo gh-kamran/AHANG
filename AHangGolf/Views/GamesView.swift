@@ -170,11 +170,18 @@ struct GamesView: View {
                 Button("Next") { path = [.game2] }
             }
         }
-        .alert("Start a new round?", isPresented: $confirmingNewRound) {
-            Button("Erase everything", role: .destructive) { store.eraseRound() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This erases the golfers, phones, strokes, point value and every score.")
+        .popup(
+            "Start a new round?",
+            isPresented: $confirmingNewRound,
+            message: "This erases the golfers, phones, strokes, point value and every score."
+        ) {
+            Button("Cancel") { confirmingNewRound = false }
+                .buttonStyle(ToggleButtonStyle(isOn: false))
+            Button("Erase everything") {
+                confirmingNewRound = false
+                store.eraseRound()
+            }
+            .buttonStyle(ToggleButtonStyle(isOn: false, offText: Theme.loss))
         }
     }
 }
