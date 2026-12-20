@@ -18,9 +18,9 @@ import Testing
         round.stableford = .individual
         round.stablefordPayout = .pot
         round.play(1, [3, 4, 5, 6])
+        round.holes[1].choosePar(5)
         round.play(2, [4, 4, nil, 4])
         round.holes[0].strokes[1] = true
-        round.holes[1].choosePar(5)
         let result = StablefordResult(round)!
         #expect(result.points == [3 + 3, 3 + 3, 1, 0 + 3])
         #expect(result.winners == [0, 1])
@@ -230,6 +230,58 @@ import Testing
         entry.scores[1] = 7
         entry.fillMissingWithPar()
         #expect(entry.parChosen && entry.scores == [5, 7, 5, 5])
+    }
+
+    @Test func choosingParGivesEveryoneParAndCountsThePoints() {
+        var round = makeRound()
+        round.holes[0].choosePar(4)
+        #expect(round.holes[0].scores == [4, 4, 4, 4])
+        #expect(round.points(1) != nil)
+        #expect(round.incompleteHoles.count == 17)
+    }
+
+    @Test func changingParMovesScoresLeftAlone() {
+        var entry = HoleEntry(playerCount: 4)
+        entry.choosePar(4)
+        entry.scores[2] = 6
+        entry.choosePar(5)
+        #expect(entry.scores == [5, 5, 6, 5])
+        entry.choosePar(3)
+        #expect(entry.scores == [3, 3, 6, 3])
+    }
+
+    @Test func savedScoresStayWhenParChanges() {
+        var entry = HoleEntry(playerCount: 4)
+        entry.choosePar(4)
+        entry.fillMissingWithPar()
+        entry.choosePar(5)
+        #expect(entry.scores == [4, 4, 4, 4] && entry.par == 5)
+    }
+
+    @Test func scoresLeftAloneStillFollowParAfterReopening() throws {
+        var entry = HoleEntry(playerCount: 4)
+        entry.choosePar(4)
+        entry.scores[0] = 3
+        var copy = try JSONDecoder().decode(HoleEntry.self, from: JSONEncoder().encode(entry))
+        copy.choosePar(5)
+        #expect(copy.scores == [3, 5, 5, 5])
+        let older = #"{"par":4,"parChosen":true,"scores":[4,4,4,4],"strokes":[false,false,false,false]}"#
+        var old = try JSONDecoder().decode(HoleEntry.self, from: Data(older.utf8))
+        old.choosePar(5)
+        #expect(old.scores == [4, 4, 4, 4])
+    }
+
+    @Test func sittingOutKeepsParFollowingInLine() {
+        var round = makeRound(.scotch)
+        round.holes[0].choosePar(4)
+        round.changeGame(to: .ninePoint)
+        round.holes[0].choosePar(5)
+        #expect(round.holes[0].scores == [5, 5, 5])
+        round.changeGame(to: .scotch)
+        #expect(round.holes[0].followsPar.count == 4)
+        round.holes[0].choosePar(3)
+        // The golfer who sat out comes back with the score they had.
+        #expect(round.holes[0].scores == [3, 3, 3, 4])
     }
 
     @Test func chosenParIsSaved() throws {

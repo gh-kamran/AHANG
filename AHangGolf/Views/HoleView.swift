@@ -21,7 +21,7 @@ struct HoleView: View {
     var body: some View {
         let points = round.game.rules.points(hole: hole, in: round)
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 10) {
                 HolePicker(round: round, selected: hole, select: show)
                 parRow
                 VStack(spacing: 0) {
@@ -36,7 +36,7 @@ struct HoleView: View {
                             par: round.holes[hole].par,
                             maxScore: round.holes[hole].maxScore,
                             score: score(golfer),
-                            isDefault: round.holes[hole].scores[golfer] == nil,
+                            isDefault: round.holes[hole].scores[golfer] == nil || round.holes[hole].followsPar[golfer],
                             stroke: $round.holes[hole].strokes[golfer]
                         )
                     }
@@ -182,28 +182,27 @@ private struct HolePicker: View {
     }
 }
 
-/// Proximity, with each team in its own column, and what each team won on the hole.
+/// Proximity in one row, partners side by side, and what each team won on the hole.
 private struct TeamPoints: View {
     let round: Round
     let hole: Int
     @Binding var proximity: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Proximity").font(.footnote).foregroundStyle(.secondary)
-            HStack(spacing: 8) {
-                ForEach(round.sides, id: \.self) { side in
-                    VStack(spacing: 6) {
-                        ForEach(side, id: \.self, content: golferButton)
-                    }
-                }
+            HStack(spacing: 6) {
+                ForEach(round.sides.flatMap(\.self), id: \.self, content: golferButton)
             }
             if let awards = TeamScotchGame().awards(hole: hole, in: round) {
-                ForEach(round.sides.indices, id: \.self) { side in
-                    Text("\(round.name(side: round.sides[side])): \(summary(awards[side]))")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(round.sides.indices, id: \.self) { side in
+                        Text("\(round.name(side: round.sides[side])): \(summary(awards[side]))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
                 }
             }
         }
@@ -276,7 +275,7 @@ private struct ScoreRow: View {
             .padding(4)
             .background(Theme.pill, in: .capsule)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
     }
 
     /// The menu starts on the par shown.

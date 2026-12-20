@@ -24,7 +24,18 @@ public struct HoleEntry: Equatable, Sendable {
     /// Scores can't be entered until the par is picked for the hole.
     public private(set) var parChosen = false
     /// Scores as typed. Read them with `score`, which applies the maximum for the par.
-    public var scores: [Int?]
+    /// Changing a golfer's score here means it no longer follows the par.
+    public var scores: [Int?] {
+        didSet {
+            followsPar = scores.indices.map { index in
+                index < oldValue.count && oldValue[index] == scores[index]
+                    && index < followsPar.count && followsPar[index]
+            }
+        }
+    }
+    /// Golfers whose score was filled in with the par and hasn't been changed or saved yet.
+    /// Their score moves with the par if the par is changed.
+    public private(set) var followsPar: [Bool]
     public var strokes: [Bool]
     /// The golfer who won proximity, in games that use it.
     public var proximity: Int?
@@ -49,21 +60,28 @@ public struct HoleEntry: Equatable, Sendable {
         self.par = par ?? 4
         parChosen = par != nil
         scores = Array(repeating: nil, count: playerCount)
+        followsPar = Array(repeating: false, count: playerCount)
         strokes = Array(repeating: false, count: playerCount)
     }
 
     public var isComplete: Bool { scores.allSatisfy { $0 != nil } }
 
+    /// Golfers without a score, or still on the par they were given, get the new par, so the
+    /// points count straight away. Scores that were changed or saved stay as they are.
     public mutating func choosePar(_ newPar: Int) {
         par = min(max(newPar, Self.parRange.lowerBound), Self.parRange.upperBound)
         parChosen = true
+        let follow = scores.indices.map { scores[$0] == nil || followsPar[$0] }
+        scores = scores.indices.map { follow[$0] ? par : scores[$0] }
+        followsPar = follow
     }
 
-    /// Gives every golfer without a score the par, which is what the hole screen shows them.
-    /// Does nothing until the par is chosen.
+    /// Saves the hole: every golfer without a score gets the par, and no score follows the par
+    /// any more. Does nothing until the par is chosen.
     public mutating func fillMissingWithPar() {
         guard parChosen else { return }
         scores = scores.map { $0 ?? par }
+        followsPar = Array(repeating: false, count: scores.count)
     }
 
     public func netScore(_ golfer: Int) -> Int? {
@@ -82,7 +100,7 @@ public struct HoleEntry: Equatable, Sendable {
 
 extension HoleEntry: Codable {
     private enum CodingKeys: String, CodingKey {
-        case par, parChosen, scores, strokes, proximity, press, repress, roll, reroll
+        case par, parChosen, scores, followsPar, strokes, proximity, press, repress, roll, reroll
         /// How earlier versions saved presses: a count.
         case presses
     }
@@ -97,6 +115,8 @@ extension HoleEntry: Codable {
         // Earlier versions allowed a par 6, which now counts as a par 5.
         par = try min(max(c.decode(Int.self, forKey: .par), Self.parRange.lowerBound), Self.parRange.upperBound)
         scores = try c.decode([Int?].self, forKey: .scores)
+        let following = try c.decodeIfPresent([Bool].self, forKey: .followsPar) ?? []
+        followsPar = scores.indices.map { $0 < following.count && following[$0] }
         strokes = try c.decode([Bool].self, forKey: .strokes)
         // Earlier versions had no par to choose: a hole with a score already has its par.
         parChosen = try c.decodeIfPresent(Bool.self, forKey: .parChosen) ?? scores.contains { $0 != nil }
@@ -120,6 +140,7 @@ extension HoleEntry: Codable {
         try c.encode(par, forKey: .par)
         try c.encode(parChosen, forKey: .parChosen)
         try c.encode(scores, forKey: .scores)
+        try c.encode(followsPar, forKey: .followsPar)
         try c.encode(strokes, forKey: .strokes)
         try c.encodeIfPresent(proximity, forKey: .proximity)
         try c.encode(press, forKey: .press)
