@@ -56,12 +56,14 @@ struct HoleView: View {
             .padding(.bottom, 8)
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
-        .alert("Par changed", isPresented: $parChanged) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("You have to re-enter the score because you changed the par for this hole.")
-        }
         .screenFrame("Hole \(hole + 1)", background: Theme.card)
+        .overlay {
+            if parChanged {
+                ParChangedNotice { parChanged = false }
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: parChanged)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
@@ -162,6 +164,55 @@ struct HoleView: View {
             path.append(.strokeCheck)
         } else {
             round.currentHole += 1
+        }
+    }
+}
+
+/// The warning after a par change, ringed in red so it isn't missed. Apple's own alerts
+/// can't be colored, so this is drawn here.
+private struct ParChangedNotice: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.35)
+                .ignoresSafeArea()
+                .onTapGesture(perform: dismiss)
+            VStack(spacing: 0) {
+                // A navy band with the crest, like the top of every screen.
+                HStack(spacing: 10) {
+                    Image(.crest)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 28)
+                        .accessibilityHidden(true)
+                    Text("Par changed")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .background(Theme.navy)
+                VStack(spacing: 16) {
+                    Text("You have to re-enter the score because you changed the par for this hole.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("OK", action: dismiss)
+                        .buttonStyle(ToggleButtonStyle(isOn: true))
+                }
+                .padding(18)
+                .background(Theme.page)
+            }
+            .clipShape(.rect(cornerRadius: 20))
+            .frame(maxWidth: 320)
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.loss.opacity(0.7), lineWidth: 2))
+            .shadow(color: Theme.loss.opacity(0.5), radius: 14)
+            .padding(32)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
         }
     }
 }
