@@ -58,8 +58,8 @@ golf,scotch,stableford,scorecard,golf games,side games,press,net score,handicap,
 
 ### Support URL
 
-The web page where people can reach you (see privacy-policy.md, which can be the
-same page).
+https://claude.ai/artifact/Jrq43sRBgUAmQsYbUjiutb#support (make the page public
+first: Share, then anyone with the link). Its source is in support-page/.
 
 ### Copyright
 
@@ -81,7 +81,7 @@ Apple scales these down for smaller iPhones, so only this one size is needed.
 
 ## App Privacy (left column, Trust & Safety > App Privacy)
 
-- **Privacy Policy URL:** the page where you post privacy-policy.md.
+- **Privacy Policy URL:** https://claude.ai/artifact/Jrq43sRBgUAmQsYbUjiutb#privacy
 - **Data collection:** No, we do not collect data from this app. That gives the
   "Data Not Collected" label.
 

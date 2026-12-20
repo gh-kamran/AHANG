@@ -41,11 +41,11 @@ date.
 
 ## Contact
 
-Questions about this policy or the app: [your email address]
+Questions about this policy or the app: SUPPORT_EMAIL
 
 ---
 
 # A-HANG Golf Games: Support
 
-Need help or found a problem? Email [your email address] and include your iPhone
+Need help or found a problem? Email SUPPORT_EMAIL and include your iPhone
 model and what happened. We usually reply within a few days.
