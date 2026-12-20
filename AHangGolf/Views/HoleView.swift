@@ -7,6 +7,8 @@ struct HoleView: View {
     private let fixing: Bool
     /// The hole on screen when fixing; otherwise the round's current hole is used.
     @State private var fixedHole: Int
+    /// Shown after the par of a hole is changed, since that resets its scores.
+    @State private var parChanged = false
 
     init(round: Binding<Round>, path: Binding<[Screen]>, fixing hole: Int? = nil) {
         _round = round
@@ -54,6 +56,11 @@ struct HoleView: View {
             .padding(.bottom, 8)
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
+        .alert("Par changed", isPresented: $parChanged) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("You have to re-enter the score because you changed the par for this hole.")
+        }
         .screenFrame("Hole \(hole + 1)", background: Theme.card)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
@@ -72,7 +79,7 @@ struct HoleView: View {
                 Text("Par").frame(width: 44, alignment: .leading)
                 ForEach(HoleEntry.parRange, id: \.self) { par in
                     let isOn = parChosen && round.holes[hole].par == par
-                    Button("\(par)") { round.holes[hole].choosePar(par) }
+                    Button("\(par)") { choosePar(par) }
                         .buttonStyle(ToggleButtonStyle(isOn: isOn))
                         .accessibilityLabel("Par \(par)")
                         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -84,6 +91,13 @@ struct HoleView: View {
                     .foregroundStyle(.red)
             }
         }
+    }
+
+    /// Changing a par that was already chosen resets the hole's scores, so say so.
+    private func choosePar(_ par: Int) {
+        let isChange = parChosen && round.holes[hole].par != par
+        round.holes[hole].choosePar(par)
+        if isChange { parChanged = true }
     }
 
     /// Four switches; each doubles the points while it is on. Re-press and re-roll wait for

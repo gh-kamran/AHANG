@@ -34,7 +34,7 @@ public struct HoleEntry: Equatable, Sendable {
         }
     }
     /// Golfers whose score was filled in with the par and hasn't been changed or saved yet.
-    /// Their score moves with the par if the par is changed.
+    /// The hole screen shows these in grey.
     public private(set) var followsPar: [Bool]
     public var strokes: [Bool]
     /// The golfer who won proximity, in games that use it.
@@ -66,14 +66,16 @@ public struct HoleEntry: Equatable, Sendable {
 
     public var isComplete: Bool { scores.allSatisfy { $0 != nil } }
 
-    /// Golfers without a score, or still on the par they were given, get the new par, so the
-    /// points count straight away. Scores that were changed or saved stay as they are.
+    /// Picking the par, or changing it, gives every golfer the new par, so the points count
+    /// straight away. Scores entered on this hole are replaced. Tapping the same par again
+    /// changes nothing.
     public mutating func choosePar(_ newPar: Int) {
-        par = min(max(newPar, Self.parRange.lowerBound), Self.parRange.upperBound)
+        let newPar = min(max(newPar, Self.parRange.lowerBound), Self.parRange.upperBound)
+        guard !parChosen || newPar != par else { return }
+        par = newPar
         parChosen = true
-        let follow = scores.indices.map { scores[$0] == nil || followsPar[$0] }
-        scores = scores.indices.map { follow[$0] ? par : scores[$0] }
-        followsPar = follow
+        scores = Array(repeating: par, count: scores.count)
+        followsPar = Array(repeating: true, count: scores.count)
     }
 
     /// Saves the hole: every golfer without a score gets the par, and no score follows the par

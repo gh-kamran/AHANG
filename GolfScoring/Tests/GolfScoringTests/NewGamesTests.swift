@@ -177,13 +177,11 @@ import Testing
         #expect((0..<4).map { entry.score($0) } == [most, most, 2, nil])
     }
 
-    @Test func changingParBackRestoresTheScore() {
+    @Test func scoresOverTheMaximumCountAsTheMaximum() {
         var round = makeRound()
-        round.play(1, [8, 7, 5, 4])
         round.holes[0].choosePar(3)
+        round.play(1, [8, 7, 5, 4])
         #expect(round.points(1) == [1, 1, 4, 6])
-        round.holes[0].choosePar(4)
-        #expect(round.points(1) == [0, 2, 4, 6])
     }
 
     @Test func grossIgnoresStrokesAndMissingHoles() {
