@@ -109,7 +109,7 @@ import Testing
         Al: 3 pts, +$15.00
         Bo: 2 pts, -$5.00
         Cy: 2 pts, -$5.00
-        Di: 1 pts, -$5.00
+        Di: 1 pt, -$5.00
 
         Payments
         """))
@@ -253,5 +253,14 @@ import Testing
         #expect(round.gamesName == "4-man scotch + Stableford")
         round.stableford = .team
         #expect(round.gamesName == "4-man scotch + Team Stableford")
+    }
+}
+
+@Suite struct PointsTextTests {
+    @Test func singularAndPlural() {
+        #expect(pointsText(1) == "1 pt")
+        #expect(pointsText(-1) == "-1 pt")
+        #expect(pointsText(0) == "0 pts")
+        #expect(pointsText(12) == "12 pts")
     }
 }

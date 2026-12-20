@@ -287,7 +287,7 @@ private struct ScoreRow: View {
     private var detail: String {
         guard let net else { return "Par unless changed" }
         let netText = stroke ? "Net \(net)" : nil
-        let pointsText = points.map { "\($0) pts" }
+        let pointsText = points.map(pointsText)
         let parts = [netText, pointsText].compactMap { $0 }
         return parts.isEmpty ? "Waiting for others" : parts.joined(separator: ", ")
     }

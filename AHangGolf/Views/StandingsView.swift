@@ -126,7 +126,7 @@ struct GameChart: View {
                         HStack {
                             Text(row.name).lineLimit(1).minimumScaleFactor(0.7)
                             Spacer()
-                            Text("\(row.points) pts")
+                            Text(pointsText(row.points))
                                 .foregroundStyle(.secondary)
                                 .frame(minWidth: 60, alignment: .trailing)
                             Text(Money.signed(row.cents))

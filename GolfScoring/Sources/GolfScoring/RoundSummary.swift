@@ -81,11 +81,11 @@ public struct RoundSummary: Codable, Equatable, Identifiable, Sendable {
             lines.append("\(holesCounted) of \(Round.holeCount) holes counted")
         }
         let each = moneyIsEach ? " each" : ""
-        lines += ["", "Totals"] + totals.map { "\($0.name): \($0.points) pts, \(Money.signed($0.cents))\(each)" }
+        lines += ["", "Totals"] + totals.map { "\($0.name): \(pointsText($0.points)), \(Money.signed($0.cents))\(each)" }
         if let secondGame, let potCents {
             let each = secondGameMoneyIsEach ? " each" : ""
             lines += ["", "\(secondGame), \(secondGameTerms ?? "\(Money.plain(potCents)) each")"]
-            lines += secondGameTotals.map { "\($0.name): \($0.points) pts, \(Money.signed($0.cents))\(each)" }
+            lines += secondGameTotals.map { "\($0.name): \(pointsText($0.points)), \(Money.signed($0.cents))\(each)" }
         }
         lines += ["", "Payments"]
         lines += payments.isEmpty ? ["All even"] : payments.map { "\($0.from) pays \($0.to) \(Money.plain($0.cents))" }
