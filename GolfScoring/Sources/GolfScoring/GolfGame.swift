@@ -22,9 +22,7 @@ extension GolfGame {
     /// Presses and re-presses double from their hole to the end of that nine; rolls and
     /// re-rolls double one hole. All stack.
     public func multiplier(hole: Int, in round: Round) -> Int {
-        let presses = pressHoles(upTo: hole).reduce(0) {
-            $0 + (round.holes[$1].press ? 1 : 0) + (round.holes[$1].repress ? 1 : 0)
-        }
+        let presses = [round.pressHole(for: hole), round.repressHole(for: hole)].compactMap(\.self).count
         let entry = round.holes[hole]
         let rolls = (entry.roll ? 1 : 0) + (entry.reroll ? 1 : 0)
         return 1 << (presses + rolls)
@@ -33,18 +31,11 @@ extension GolfGame {
     /// Why the multiplier is what it is, such as "press on 3".
     public func multiplierReasons(hole: Int, in round: Round) -> [String] {
         var reasons: [String] = []
-        for index in pressHoles(upTo: hole) {
-            if round.holes[index].press { reasons.append("press on \(index + 1)") }
-            if round.holes[index].repress { reasons.append("re-press on \(index + 1)") }
-        }
+        if let index = round.pressHole(for: hole) { reasons.append("press on \(index + 1)") }
+        if let index = round.repressHole(for: hole) { reasons.append("re-press on \(index + 1)") }
         if round.holes[hole].roll { reasons.append("roll") }
         if round.holes[hole].reroll { reasons.append("re-roll") }
         return reasons
-    }
-
-    /// Holes whose presses reach this one: the start of its nine through the hole itself.
-    private func pressHoles(upTo hole: Int) -> ClosedRange<Int> {
-        (hole / 9 * 9)...hole
     }
 }
 

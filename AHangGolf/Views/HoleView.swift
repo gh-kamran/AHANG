@@ -9,6 +9,9 @@ struct HoleView: View {
     @State private var fixedHole: Int
     /// Shown after the par of a hole is changed, since that resets its scores.
     @State private var parChanged = false
+    /// Asked before a press or re-press goes on, since it lasts to the end of the nine.
+    @State private var confirmingPress = false
+    @State private var confirmingRepress = false
 
     init(round: Binding<Round>, path: Binding<[Screen]>, fixing hole: Int? = nil) {
         _round = round
@@ -66,7 +69,31 @@ struct HoleView: View {
             Button("OK") { parChanged = false }
                 .buttonStyle(ToggleButtonStyle(isOn: true))
         }
+        .popup("Are you sure?", isPresented: $confirmingPress, message: pressMessage("A press")) {
+            Button("Cancel") { confirmingPress = false }
+                .buttonStyle(ToggleButtonStyle(isOn: false))
+            Button("Press") {
+                confirmingPress = false
+                round.pressNine(from: hole)
+            }
+            .buttonStyle(ToggleButtonStyle(isOn: true))
+        }
+        .popup("Are you sure?", isPresented: $confirmingRepress, message: pressMessage("A re-press")) {
+            Button("Cancel") { confirmingRepress = false }
+                .buttonStyle(ToggleButtonStyle(isOn: false))
+            Button("Re-press") {
+                confirmingRepress = false
+                round.repressNine(from: hole)
+            }
+            .buttonStyle(ToggleButtonStyle(isOn: true))
+        }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func pressMessage(_ kind: String) -> String {
+        let last = Round.lastHoleOfNine(hole)
+        let holes = hole == last ? "on hole \(hole + 1)" : "from hole \(hole + 1) through hole \(last + 1)"
+        return "\(kind) doubles the points \(holes). You can only turn it off on hole \(hole + 1)."
     }
 
     /// Shows the score after the maximum for the par is applied.
@@ -104,16 +131,23 @@ struct HoleView: View {
         if isChange { parChanged = true }
     }
 
-    /// Four switches; each doubles the points while it is on. Re-press and re-roll wait for
-    /// a press or roll on this hole.
+    /// Four switches; each doubles the points while it is on. A press or re-press stays on to
+    /// the end of the nine, and turns off only on the hole where it was made. Re-press waits for
+    /// a press, re-roll for a roll.
     private var multiplierControls: some View {
         let rules = round.game.rules
         let reasons = rules.multiplierReasons(hole: hole, in: round)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                MultiplierSwitch(title: "Press", isOn: $round.holes[hole].press)
-                MultiplierSwitch(title: "Re-press", isOn: $round.holes[hole].repress)
-                    .disabled(!round.holes[hole].press)
+                MultiplierSwitch(title: "Press", isOn: Binding(
+                    get: { round.pressHole(for: hole) != nil },
+                    set: { if $0 { confirmingPress = true } else { round.undoPress(on: hole) } }
+                ))
+                MultiplierSwitch(title: "Re-press", isOn: Binding(
+                    get: { round.repressHole(for: hole) != nil },
+                    set: { if $0 { confirmingRepress = true } else { round.undoRepress(on: hole) } }
+                ))
+                    .disabled(round.pressHole(for: hole) == nil)
                 MultiplierSwitch(title: "Roll", isOn: $round.holes[hole].roll)
                 MultiplierSwitch(title: "Re-roll", isOn: $round.holes[hole].reroll)
                     .disabled(!round.holes[hole].roll)

@@ -57,15 +57,62 @@ import Testing
         #expect((8...10).map { round.multiplier($0) } == [1, 2, 1])
     }
 
-    @Test func pressesStackAcrossAndWithinHoles() {
+    @Test func aNineHasOnePressAndOneRepress() {
         var round = makeRound()
-        round.holes[0].press = true
+        round.pressNine(from: 2)
+        round.pressNine(from: 4)
+        #expect(!round.holes[4].press)
+        #expect((1...10).map { round.multiplier($0) } == [1, 1, 2, 2, 2, 2, 2, 2, 2, 1])
+        round.repressNine(from: 5)
+        round.repressNine(from: 7)
+        #expect((1...10).map { round.multiplier($0) } == [1, 1, 2, 2, 2, 4, 4, 4, 4, 1])
+        #expect(round.pressHole(for: 8) == 2 && round.repressHole(for: 8) == 5)
+    }
+
+    @Test func pressIsUndoneOnlyOnItsOwnHole() {
+        var round = makeRound()
+        round.pressNine(from: 2)
+        round.repressNine(from: 5)
+        round.undoPress(on: 5)
+        round.undoRepress(on: 6)
+        #expect(round.multiplier(7) == 4)
+        round.undoRepress(on: 5)
+        #expect(round.multiplier(7) == 2)
+        round.repressNine(from: 5)
+        round.undoPress(on: 2)
+        #expect((1...9).allSatisfy { round.multiplier($0) == 1 })
+        // The re-press went with the press, so a new press starts without one.
+        round.pressNine(from: 2)
+        #expect(round.multiplier(7) == 2)
+    }
+
+    @Test func undoingAnEarlierPressLeavesNoneBehind() {
+        var round = makeRound()
+        round.pressNine(from: 4)
+        round.pressNine(from: 2)
+        #expect(round.pressHole(for: 8) == 2)
+        round.undoPress(on: 2)
+        #expect(round.pressHole(for: 8) == nil)
+    }
+
+    @Test func pressAndRepressStartOverOnTheBackNine() {
+        var round = makeRound()
+        round.pressNine(from: 0)
+        round.repressNine(from: 0)
+        #expect(round.pressHole(for: 9) == nil && round.repressHole(for: 9) == nil)
+        round.repressNine(from: 9)
+        #expect(round.multiplier(10) == 1)
+        round.pressNine(from: 11)
+        #expect((10...18).map { round.multiplier($0) } == [1, 1, 2, 2, 2, 2, 2, 2, 2])
+    }
+
+    /// Before the button stayed on, pressing again on a later hole doubled the points again.
+    @Test func pressesRepeatedByEarlierVersionsCountOnce() {
+        var round = makeRound()
+        round.holes[2].press = true
+        round.holes[3].press = true
         round.holes[4].press = true
-        round.holes[4].repress = true
-        #expect(round.multiplier(4) == 2)
-        #expect(round.multiplier(5) == 8)
-        round.holes[4].repress = false
-        #expect(round.multiplier(5) == 4)
+        #expect(round.multiplier(5) == 2)
     }
 
     @Test func rollAndRerollAffectOneHole() {
@@ -81,17 +128,16 @@ import Testing
         var round = makeRound()
         round.holes[3].repress = true
         round.holes[3].reroll = true
-        #expect(!round.holes[3].repress && !round.holes[3].reroll)
+        #expect(round.repressHole(for: 3) == nil && !round.holes[3].reroll)
         #expect(round.multiplier(4) == 1)
         round.holes[3].press = true
         round.holes[3].repress = true
         round.holes[3].roll = true
         round.holes[3].reroll = true
         #expect(round.multiplier(4) == 16)
-        round.holes[3].press = false
         round.holes[3].roll = false
-        #expect(!round.holes[3].repress && !round.holes[3].reroll)
-        #expect(round.multiplier(4) == 1)
+        #expect(!round.holes[3].reroll)
+        #expect(round.multiplier(4) == 4)
     }
 
     @Test(arguments: [

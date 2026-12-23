@@ -39,15 +39,13 @@ public struct HoleEntry: Equatable, Sendable {
     public var strokes: [Bool]
     /// The golfer who won proximity, in games that use it.
     public var proximity: Int?
-    /// Each one doubles the points when on. Presses last to the end of the nine;
-    /// rolls count for this hole only. A re-press needs a press on the same hole, and a
-    /// re-roll a roll: turning either off takes its re-press or re-roll with it.
-    public var press = false {
-        didSet { if !press { repress = false } }
-    }
-    public var repress = false {
-        didSet { if !press { repress = false } }
-    }
+    /// The press or re-press was made on this hole. Both last to the end of the nine, so read
+    /// them with `Round.pressHole` and `repressHole`, and change them with `pressNine`,
+    /// `repressNine` and their undos.
+    public var press = false
+    public var repress = false
+    /// Each doubles the points on this hole only. A re-roll needs a roll: turning the roll off
+    /// takes the re-roll with it.
     public var roll = false {
         didSet { if !roll { reroll = false } }
     }
@@ -131,7 +129,7 @@ extension HoleEntry: Codable {
             reroll = rolled == .rerolled
         } else {
             press = try c.decodeIfPresent(Bool.self, forKey: .press) ?? false
-            repress = try press && (c.decodeIfPresent(Bool.self, forKey: .repress) ?? false)
+            repress = try c.decodeIfPresent(Bool.self, forKey: .repress) ?? false
             roll = try c.decodeIfPresent(Bool.self, forKey: .roll) ?? false
             reroll = try roll && (c.decodeIfPresent(Bool.self, forKey: .reroll) ?? false)
         }
@@ -424,6 +422,56 @@ public struct Round: Codable, Equatable, Identifiable, Sendable {
     public func gross(_ golfer: Int, holes range: Range<Int> = 0..<holeCount) -> Int? {
         let scores = holes[range].compactMap { $0.score(golfer) }
         return scores.isEmpty ? nil : scores.reduce(0, +)
+    }
+
+    /// The hole where the press in effect on this hole was made, or nil without one. A press
+    /// lasts to the end of its nine, and a nine has only one.
+    public func pressHole(for hole: Int) -> Int? {
+        nineSoFar(hole).first { holes[$0].press }
+    }
+
+    /// The same for the re-press, which needs a press in effect.
+    public func repressHole(for hole: Int) -> Int? {
+        nineSoFar(hole).first { holes[$0].repress && pressHole(for: $0) != nil }
+    }
+
+    /// Presses from this hole to the end of the nine, replacing any press made later in it.
+    public mutating func pressNine(from hole: Int) {
+        guard pressHole(for: hole) == nil else { return }
+        for index in restOfNine(hole) { holes[index].press = index == hole }
+    }
+
+    /// Takes back a press, only on the hole where it was made. Re-presses go with it.
+    public mutating func undoPress(on hole: Int) {
+        guard pressHole(for: hole) == hole else { return }
+        for index in restOfNine(hole) {
+            holes[index].press = false
+            holes[index].repress = false
+        }
+    }
+
+    /// Re-presses from this hole to the end of the nine, if a press is in effect.
+    public mutating func repressNine(from hole: Int) {
+        guard pressHole(for: hole) != nil, repressHole(for: hole) == nil else { return }
+        for index in restOfNine(hole) { holes[index].repress = index == hole }
+    }
+
+    /// Takes back a re-press, only on the hole where it was made.
+    public mutating func undoRepress(on hole: Int) {
+        guard repressHole(for: hole) == hole else { return }
+        for index in restOfNine(hole) { holes[index].repress = false }
+    }
+
+    /// The last hole of the nine this hole is in.
+    public static func lastHoleOfNine(_ hole: Int) -> Int { hole / 9 * 9 + 8 }
+
+    private func restOfNine(_ hole: Int) -> ClosedRange<Int> {
+        hole...Self.lastHoleOfNine(hole)
+    }
+
+    /// The start of the hole's nine through the hole itself.
+    private func nineSoFar(_ hole: Int) -> ClosedRange<Int> {
+        (hole / 9 * 9)...hole
     }
 
     /// Indexes of holes that still need a score from someone.
