@@ -7,7 +7,7 @@ import Testing
         for hole in 1...18 { round.play(hole, [4, 4, 4, 4]) }
         round.play(1, [4, 4, 6, 6])
         #expect(ResultsMessage.text(for: round) == """
-        AGG: 4-man 12 point scotch, $0.50 a point
+        AHANG: 4-man 12 point scotch, $0.50 a point
 
         Totals
         Al: 56 pts, +$4.00

@@ -1,8 +1,8 @@
-# A-HANG Golf Games: Privacy Policy
+# AHANG Golf Games: Privacy Policy
 
 Last updated: December 19, 2026
 
-A-HANG Golf Games ("the app") keeps score for golf games played among friends.
+AHANG Golf Games ("the app") keeps score for golf games played among friends.
 This policy explains what happens to the information you enter.
 
 ## What we collect
@@ -45,7 +45,7 @@ Questions about this policy or the app: SUPPORT_EMAIL
 
 ---
 
-# A-HANG Golf Games: Support
+# AHANG Golf Games: Support
 
 Need help or found a problem? Email SUPPORT_EMAIL and include your iPhone
 model and what happened. We usually reply within a few days.

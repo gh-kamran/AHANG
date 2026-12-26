@@ -1,15 +1,15 @@
-# App Store listing for A-HANG Golf Games 3.0
+# App Store listing for AHANG Golf Games 3.3
 
 Copy each field into App Store Connect. The character limits are Apple's.
 
 ## App Information (left column, General > App Information)
 
-- **Name** (30): A-HANG Golf Games
-- **Subtitle** (30): Scotch and Stableford scoring
+- **Name** (30): AHANG Golf Games: Scorecard
+- **Subtitle** (30): Stableford & Scotch Side Games
 - **Category:** Sports. Optional second category: Utilities.
 - **Content rights:** No, it doesn't contain, show or access third-party content.
 
-## Version 3.0 page (Distribution tab)
+## Version 3.3 page (Distribution tab)
 
 ### Promotional text (170, can be changed any time without review)
 
@@ -18,7 +18,7 @@ update as you play, and finish with exactly who owes whom.
 
 ### Description (4000)
 
-A-HANG Golf Games keeps score for the side games your group plays, so nobody has
+AHANG Golf Games keeps score for the side games your group plays, so nobody has
 to do the math in the cart.
 
 PICK YOUR GAMES
@@ -50,11 +50,11 @@ SETTLE UP
 PRIVATE BY DESIGN
 No accounts, no ads, and no internet needed. Everything stays on your phone.
 
-A-HANG Golf Games is a scorekeeper. It never handles, holds or sends money.
+AHANG Golf Games is a scorekeeper. It never handles, holds or sends money.
 
 ### Keywords (100, commas, no spaces after commas)
 
-golf,scotch,stableford,scorecard,golf games,side games,press,net score,handicap,golf bets
+hang,a-hang,ahanggolf,agg,press,handicap,net,score,keeper,tracker,birdie,points,foursome,bets,money
 
 ### Support URL
 
@@ -88,6 +88,8 @@ Apple scales these down for smaller iPhones, so only this one size is needed.
 ## Age rating (General > App Information > Age Rating)
 
 Answer each question honestly. For this app:
+- **Unrestricted Web Access:** No. The app has no browser. (The live 3.2 listing
+  shows Yes, with a 16+ rating.)
 - No violence, mature themes, medical content, user-generated content, web
   access, messaging between users or ads.
 - **Gambling / simulated gambling:** the app doesn't offer gambling and never
@@ -106,7 +108,7 @@ Answer each question honestly. For this app:
 - **Contact:** your name, phone and email.
 - **Notes:**
 
-> A-HANG Golf Games is a scorekeeper for golf side games (scotch and Stableford)
+> AHANG Golf Games is a scorekeeper for golf side games (scotch and Stableford)
 > played among a group of friends. Players enter golfers, choose the games and a
 > value per point, then enter each hole's par and scores. The app ranks each
 > hole, totals points and shows how much each golfer is up or down, and who
@@ -125,5 +127,5 @@ Answer each question honestly. For this app:
 
 ## Build
 
-Choose build 3.0 (3) under **Build** on the version page once Apple has finished
+Choose build 3.3 (7) under **Build** on the version page once Apple has finished
 processing it.

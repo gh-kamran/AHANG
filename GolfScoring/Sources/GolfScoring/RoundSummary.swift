@@ -75,7 +75,7 @@ public struct RoundSummary: Codable, Equatable, Identifiable, Sendable {
 
     /// The text message for a past round: the same as Final results, without points per hole.
     public var message: String {
-        var lines = ["AGG: \(game), \(Money.plain(centsPerPoint)) a point"]
+        var lines = ["AHANG: \(game), \(Money.plain(centsPerPoint)) a point"]
         lines.append(date.formatted(date: .abbreviated, time: .omitted))
         if holesCounted < Round.holeCount {
             lines.append("\(holesCounted) of \(Round.holeCount) holes counted")

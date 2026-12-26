@@ -41,7 +41,7 @@ import Testing
         for hole in 1...18 { round.play(hole, [4, 4, 4, 4]) }
         round.play(1, [4, 4, 6, 6])
         let lines = RoundSummary(round).message.components(separatedBy: "\n")
-        #expect(lines[0] == "AGG: 4-man 12 point scotch, $0.50 a point")
+        #expect(lines[0] == "AHANG: 4-man 12 point scotch, $0.50 a point")
         #expect(Array(lines.dropFirst(2)) == [
             "", "Totals", "Al: 56 pts, +$4.00", "Bo: 56 pts, +$4.00", "Cy: 52 pts, -$4.00", "Di: 52 pts, -$4.00",
             "", "Payments", "Cy pays Al $4.00", "Di pays Bo $4.00",

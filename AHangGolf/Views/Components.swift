@@ -138,7 +138,7 @@ extension View {
                         .resizable()
                         .scaledToFit()
                         .frame(height: 32)
-                        .accessibilityLabel("A-HANG Golf Games")
+                        .accessibilityLabel("AHANG Golf Games")
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -159,7 +159,7 @@ private struct CreditModifier: ViewModifier {
                 // Left out while typing, or it would ride up on top of the keyboard.
                 if !keyboardIsUp {
                     VStack(spacing: 0) {
-                        Text("A-HANG Golf Games v\(Self.version)")
+                        Text("AHANG Golf Games v\(Self.version)")
                         Text("Developed by KH")
                     }
                         .font(.caption2)

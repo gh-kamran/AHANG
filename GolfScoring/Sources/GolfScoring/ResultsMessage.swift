@@ -5,7 +5,7 @@ public enum ResultsMessage {
     public static func text(for round: Round) -> String {
         let board = Scoreboard(round)
         var lines = [
-            "AGG: \(round.game.rules.name), \(Money.plain(round.centsPerPoint)) a point",
+            "AHANG: \(round.game.rules.name), \(Money.plain(round.centsPerPoint)) a point",
         ]
         if board.holesCounted < Round.holeCount {
             lines.append("\(board.holesCounted) of \(Round.holeCount) holes counted")

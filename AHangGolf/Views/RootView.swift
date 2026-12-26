@@ -87,7 +87,7 @@ struct RootView: View {
 private struct OpeningLogo: View {
     var body: some View {
         Image(.logo)
-            .accessibilityLabel("A-HANG Golf Games")
+            .accessibilityLabel("AHANG Golf Games")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.systemBackground))
             .ignoresSafeArea()
