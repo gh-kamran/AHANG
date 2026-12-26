@@ -1,6 +1,6 @@
 # AHANG Golf Games: Privacy Policy
 
-Last updated: December 19, 2026
+Last updated: December 26, 2026
 
 AHANG Golf Games ("the app") keeps score for golf games played among friends.
 This policy explains what happens to the information you enter.
